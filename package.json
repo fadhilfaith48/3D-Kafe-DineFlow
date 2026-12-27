@@ -16,6 +16,7 @@
     "assets:textures": "node scripts/build-textures.mjs",
     "assets:models": "node scripts/build-models.mjs",
     "assets:audio": "node scripts/build-audio.mjs",
+    "assets:fallback": "node scripts/build-fallback.mjs",
     "layout:sync": "node scripts/generate-layout.mjs",
     "layout:preview": "node scripts/generate-layout.mjs && node scripts/render-layout.mjs"
   },
@@ -26,6 +27,7 @@
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
     "gsap": "^3.15.0",
+    "lucide-react": "^1.71.0",
     "postprocessing": "^6.39.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

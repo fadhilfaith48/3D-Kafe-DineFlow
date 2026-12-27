@@ -6,6 +6,9 @@
   --color-wood: #7a4a2b;
   --color-floor: #8a6244;
   --color-caramel: #b5652f;
+  /* Varian lebih gelap khusus tombol: teks putih di atasnya ≥ 4.5:1 (WCAG AA). */
+  --color-caramel-deep: #9c5426;
+  --color-caramel-deeper: #86471f;
   --color-lamp: #ffb066;
   --color-daylight: #a9d6f5;
   --color-leaf: #3f8a4f;

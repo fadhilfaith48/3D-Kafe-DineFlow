@@ -1,3 +1,15 @@
+import {
+  Box,
+  Footprints,
+  LogOut,
+  Moon,
+  Pause,
+  Play,
+  Smartphone,
+  Sun,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
 import { useEffect } from 'react'
 import { ZONE_IDS, getZone } from '../data/zones'
 import { useGyroPermission } from '../hooks/useGyroPermission'
@@ -91,10 +103,10 @@ export function HeroControls() {
   ])
 
   const utilityClass =
-    'rounded-full border border-cream/25 bg-ink/60 px-3.5 py-2 text-xs font-medium text-cream/90 transition hover:border-cream/50 hover:text-cream focus-visible:outline-offset-2'
+    'inline-flex items-center justify-center gap-1.5 rounded-full border border-cream/25 bg-ink/60 px-3.5 py-2 text-xs font-medium text-cream/90 transition hover:border-cream/50 hover:text-cream focus-visible:outline-offset-2'
 
   const activeUtilityClass =
-    'rounded-full border border-lamp bg-lamp/20 px-3.5 py-2 text-xs font-medium text-cream transition hover:border-lamp focus-visible:outline-offset-2'
+    'inline-flex items-center justify-center gap-1.5 rounded-full border border-lamp bg-lamp/20 px-3.5 py-2 text-xs font-medium text-cream transition hover:border-lamp focus-visible:outline-offset-2'
 
   const chipClass = (active: boolean) =>
     `rounded-full border px-3.5 py-2 text-xs font-medium transition focus-visible:outline-offset-2 ${
@@ -116,7 +128,12 @@ export function HeroControls() {
               aria-keyshortcuts="F"
               className={walking ? activeUtilityClass : utilityClass}
             >
-              {walking ? 'Keluar walk' : '🚶 Jelajah kaki'}
+              {walking ? 'Keluar walk' : (
+                <>
+                  <Footprints className="h-3.5 w-3.5" aria-hidden="true" />
+                  Jelajah kaki
+                </>
+              )}
             </button>
 
             {walking && supported ? (
@@ -127,7 +144,8 @@ export function HeroControls() {
                 aria-keyshortcuts="G"
                 className={enabled ? activeUtilityClass : utilityClass}
               >
-                {enabled ? '📱 Gyro aktif' : denied ? 'Gyro ditolak' : '📱 Gyro'}
+                <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
+                {enabled ? 'Gyro aktif' : denied ? 'Gyro ditolak' : 'Gyro'}
               </button>
             ) : null}
 
@@ -142,7 +160,17 @@ export function HeroControls() {
               aria-keyshortcuts="P"
               className={utilityClass}
             >
-              {paused ? 'Lanjutkan animasi' : 'Jeda animasi'}
+              {paused ? (
+                <>
+                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                  Lanjutkan animasi
+                </>
+              ) : (
+                <>
+                  <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                  Jeda animasi
+                </>
+              )}
             </button>
 
             <button
@@ -152,6 +180,7 @@ export function HeroControls() {
               aria-keyshortcuts="3"
               className={utilityClass}
             >
+              <Box className="h-3.5 w-3.5" aria-hidden="true" />
               {disable3D ? 'Nyalakan 3D' : 'Matikan 3D'}
             </button>
 
@@ -162,7 +191,17 @@ export function HeroControls() {
               aria-keyshortcuts="N"
               className={dayMode === 'night' ? activeUtilityClass : utilityClass}
             >
-              {dayMode === 'day' ? '☀️ Mode malam' : '🌙 Mode siang'}
+              {dayMode === 'day' ? (
+                <>
+                  <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+                  Mode malam
+                </>
+              ) : (
+                <>
+                  <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                  Mode siang
+                </>
+              )}
             </button>
 
             <LightingMenu />
@@ -174,7 +213,17 @@ export function HeroControls() {
               aria-keyshortcuts="M"
               className={musicMuted ? utilityClass : activeUtilityClass}
             >
-              {musicMuted ? '🔇 Nyalakan musik' : '🔊 Matikan musik'}
+              {musicMuted ? (
+                <>
+                  <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                  Nyalakan musik
+                </>
+              ) : (
+                <>
+                  <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Matikan musik
+                </>
+              )}
             </button>
 
             <button
@@ -184,7 +233,12 @@ export function HeroControls() {
               aria-keyshortcuts="F"
               className={walking ? activeUtilityClass : utilityClass}
             >
-              {walking ? 'Keluar walk' : '🚶 Jelajah kaki'}
+              {walking ? 'Keluar walk' : (
+                <>
+                  <Footprints className="h-3.5 w-3.5" aria-hidden="true" />
+                  Jelajah kaki
+                </>
+              )}
             </button>
           </>
         )}
@@ -205,8 +259,9 @@ export function HeroControls() {
             <button
               type="button"
               onClick={exitWalk}
-              className="rounded-full border border-cream/30 px-3 py-1 font-semibold text-cream transition hover:border-lamp hover:text-lamp"
+              className="inline-flex items-center gap-1 rounded-full border border-cream/30 px-3 py-1 font-semibold text-cream transition hover:border-lamp hover:text-lamp"
             >
+              <LogOut className="h-3 w-3" aria-hidden="true" />
               Keluar
             </button>
           </div>

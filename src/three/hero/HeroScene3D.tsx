@@ -236,7 +236,8 @@ export default function HeroScene3D() {
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping
           gl.toneMappingExposure = LIGHTING.exposure
-          gl.shadowMap.type = THREE.PCFSoftShadowMap
+          // PCFSoftShadowMap dihapus di three r186; PCF adalah tipe lembut yang tersedia.
+          gl.shadowMap.type = THREE.PCFShadowMap
         }}
       >
         <Scene />

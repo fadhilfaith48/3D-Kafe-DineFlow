@@ -1,3 +1,4 @@
+import { ArrowRight, Footprints } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { ScrollTrigger } from '../lib/gsap'
 import { useHeroStore } from '../store/useHeroStore'
@@ -138,19 +139,18 @@ export function HeroOverlay() {
           <div data-reveal className="pointer-events-auto mt-8 flex flex-wrap items-center gap-3">
             <a
               href="#menu"
-              className="group inline-flex items-center gap-2 rounded-full bg-caramel px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-caramel/25 transition hover:bg-[#c4733a]"
+              className="group inline-flex items-center gap-2 rounded-full bg-caramel-deep px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-caramel/25 transition hover:bg-caramel-deeper"
             >
               Lihat Menu
-              <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">
-                →
-              </span>
+              <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </a>
             <button
               type="button"
               onClick={enterWalk}
-              className="rounded-full bg-cream px-5 py-3 text-sm font-semibold text-ink transition hover:bg-white"
+              className="inline-flex items-center gap-2 rounded-full bg-cream px-5 py-3 text-sm font-semibold text-ink transition hover:bg-white"
             >
-              🚶 Jelajahi Kafe
+              <Footprints className="h-4 w-4" aria-hidden="true" />
+              Jelajahi Kafe
             </button>
             <button
               type="button"

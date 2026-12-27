@@ -44,7 +44,7 @@ test('walk sentuh menampilkan joystick dan tombol gyro', async ({ page }) => {
   await expect(page.getByRole('group', { name: /joystick gerak/i })).toBeVisible()
   await expect(page.getByText(/geser layar untuk lihat/i).first()).toBeVisible()
 
-  const gyro = page.getByRole('button', { name: /📱 gyro$/i })
+  const gyro = page.getByRole('button', { name: /^gyro$/i })
   await expect(gyro).toBeVisible()
   await gyro.click()
   await expect(page.getByRole('button', { name: /gyro aktif/i })).toBeVisible()

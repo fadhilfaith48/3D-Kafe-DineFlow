@@ -1,26 +1,42 @@
+import {
+  Box,
+  Moon,
+  Pause,
+  Play,
+  Settings,
+  Sun,
+  Volume2,
+  VolumeX,
+  type LucideIcon,
+} from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useHeroStore } from '../store/useHeroStore'
 import { useSceneStore } from '../store/useSceneStore'
 import { SwitchRow } from './LightingMenu'
 
 interface ActionRowProps {
+  icon: LucideIcon
   label: string
   hint: string
   active?: boolean
   onClick: () => void
 }
 
-function ActionRow({ label, hint, active = false, onClick }: ActionRowProps) {
+function ActionRow({ icon: Icon, label, hint, active = false, onClick }: ActionRowProps) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-white/5 focus-visible:outline-offset-2 ${
+      className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-white/5 focus-visible:outline-offset-2 ${
         active ? 'text-cream' : 'text-cream/85'
       }`}
     >
-      <span className="min-w-0">
+      <Icon
+        className={`h-4 w-4 shrink-0 ${active ? 'text-lamp' : 'text-cream/55'}`}
+        aria-hidden="true"
+      />
+      <span className="min-w-0 flex-1">
         <span className="block text-xs font-semibold">{label}</span>
         <span className="block text-[10px] leading-tight text-cream/50">{hint}</span>
       </span>
@@ -86,7 +102,7 @@ export function MobileControlMenu() {
             : 'border-cream/25 bg-ink/65 text-cream/90 hover:border-cream/50'
         }`}
       >
-        <span aria-hidden="true">⚙️</span>
+        <Settings className="h-4 w-4" aria-hidden="true" />
       </button>
 
       {open ? (
@@ -95,24 +111,28 @@ export function MobileControlMenu() {
             Tampilan
           </p>
           <ActionRow
+            icon={paused ? Play : Pause}
             label={paused ? 'Lanjutkan animasi' : 'Jeda animasi'}
             hint="Hentikan gerakan kamera & karakter"
             active={paused}
             onClick={togglePaused}
           />
           <ActionRow
+            icon={dayMode === 'day' ? Sun : Moon}
             label={dayMode === 'day' ? 'Mode malam' : 'Mode siang'}
             hint="Ganti suhu dan intensitas cahaya"
             active={dayMode === 'night'}
             onClick={toggleDayMode}
           />
           <ActionRow
+            icon={musicMuted ? VolumeX : Volume2}
             label={musicMuted ? 'Nyalakan musik' : 'Matikan musik'}
             hint="Ambience kafe"
             active={!musicMuted}
             onClick={toggleMusicMuted}
           />
           <ActionRow
+            icon={Box}
             label={disable3D ? 'Nyalakan 3D' : 'Matikan 3D'}
             hint={disable3D ? 'Kembali ke adegan interaktif' : 'Hemat baterai di perangkat lambat'}
             active={!disable3D}

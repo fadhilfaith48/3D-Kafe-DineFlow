@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { AmbienceAudio } from './components/AmbienceAudio'
 import { DebugPanel } from './components/DebugPanel'
 import { Fallback } from './components/Fallback'
@@ -51,6 +51,45 @@ export default function App() {
   const setPhase = useHeroStore((state) => state.setPhase)
   const show3D = webglSupported && !disable3D
 
+  // Canvas 3D baru dipasang saat main thread sudah sengang (idle) atau saat
+  // pengguna menyentuh halaman lebih dulu. Tujuannya agar evaluasi three.js +
+  // init WebGL tidak memblokir input tepat setelah paint pertama (TBT turun).
+  const [sceneReady, setSceneReady] = useState(false)
+
+  useEffect(() => {
+    // Bila 3D dimatikan lalu dinyalakan lagi, chunk sudah ter-cache:
+    // tidak perlu menunda pemasangan ulang.
+    if (!show3D) return
+
+    let started = false
+    const start = () => {
+      if (started) return
+      started = true
+      setSceneReady(true)
+    }
+
+    const hasIdle = typeof window.requestIdleCallback === 'function'
+    const idleId = hasIdle
+      ? window.requestIdleCallback(start, { timeout: 800 })
+      : window.setTimeout(start, 300)
+
+    // Interaksi lebih awal berarti pengguna butuh adegan sekarang juga.
+    window.addEventListener('pointerdown', start, { once: true, passive: true })
+    window.addEventListener('keydown', start, { once: true })
+    window.addEventListener('scroll', start, { once: true, passive: true })
+
+    return () => {
+      if (hasIdle) {
+        window.cancelIdleCallback(idleId)
+      } else {
+        window.clearTimeout(idleId)
+      }
+      window.removeEventListener('pointerdown', start)
+      window.removeEventListener('keydown', start)
+      window.removeEventListener('scroll', start)
+    }
+  }, [show3D])
+
   // Saat 3D dimatikan/tidak didukung, fase langsung idle.
   useEffect(() => {
     if (!show3D) setPhase('idle')
@@ -68,11 +107,13 @@ export default function App() {
         <div className="sticky top-0 h-[100svh] w-full overflow-hidden bg-ink">
           {show3D ? (
             <>
-              <Suspense fallback={null}>
-                <SceneBoundary fallback={<Fallback />}>
-                  <HeroScene3D />
-                </SceneBoundary>
-              </Suspense>
+              {sceneReady ? (
+                <Suspense fallback={null}>
+                  <SceneBoundary fallback={<Fallback />}>
+                    <HeroScene3D />
+                  </SceneBoundary>
+                </Suspense>
+              ) : null}
               <Loader />
               <HeroOverlay />
               <HeroControls />

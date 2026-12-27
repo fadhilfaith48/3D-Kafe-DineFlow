@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { getZone } from '../data/zones'
 import { gsap } from '../lib/gsap'
@@ -141,9 +142,9 @@ export function InfoCard() {
             type="button"
             onClick={exitFocus}
             aria-label="Tutup kartu info"
-            className="shrink-0 rounded-full border border-white/25 px-2.5 py-1 text-[11px] font-medium text-white/80 transition hover:border-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-lamp"
+            className="inline-flex shrink-0 items-center justify-center rounded-full border border-white/25 px-2.5 py-1 text-[11px] font-medium text-white/80 transition hover:border-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-lamp"
           >
-            ✕
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
 

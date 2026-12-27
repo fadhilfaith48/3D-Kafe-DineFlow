@@ -1,3 +1,4 @@
+import { Check, Minus, Plus, ReceiptText, X } from 'lucide-react'
 import { useState } from 'react'
 import { formatRupiah, MENU_ITEMS } from '../data/menu'
 import { cartTotals } from '../lib/cart'
@@ -89,7 +90,7 @@ export function OrderPanel() {
         onClick={() => setCollapsed(false)}
         className="pointer-events-auto absolute bottom-20 left-4 z-40 flex items-center gap-2 rounded-full border border-lamp/50 bg-ink/85 px-4 py-2 text-xs font-semibold text-cream shadow-lg backdrop-blur-sm transition hover:border-lamp sm:bottom-24 sm:left-6"
       >
-        <span aria-hidden="true">🧾</span>
+        <ReceiptText className="h-4 w-4" aria-hidden="true" />
         Meja {tableNumber}
         {count > 0 ? (
           <span className="rounded-full bg-lamp px-2 py-0.5 text-[10px] font-bold text-ink">
@@ -111,7 +112,7 @@ export function OrderPanel() {
             Pesanan mandiri
           </p>
           <h2 className="mt-1 flex items-center gap-2 font-display text-xl font-semibold text-cream">
-            <span aria-hidden="true">🧾</span>
+            <ReceiptText className="h-5 w-5 text-lamp" aria-hidden="true" />
             Meja {tableNumber}
           </h2>
           <p className="mt-1 text-[11px] text-cream/55">
@@ -123,17 +124,17 @@ export function OrderPanel() {
             type="button"
             onClick={() => setCollapsed(true)}
             aria-label="Kecilkan panel pesanan"
-            className="rounded-full border border-cream/20 px-2.5 py-1 text-[11px] text-cream/75 transition hover:border-cream/50 hover:text-cream focus-visible:outline-offset-2"
+            className="inline-flex items-center justify-center rounded-full border border-cream/20 px-2.5 py-1 text-[11px] text-cream/75 transition hover:border-cream/50 hover:text-cream focus-visible:outline-offset-2"
           >
-            −
+            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
           <button
             type="button"
             onClick={close}
             aria-label="Tutup panel pesanan"
-            className="rounded-full border border-cream/20 px-2.5 py-1 text-[11px] text-cream/75 transition hover:border-cream/50 hover:text-cream focus-visible:outline-offset-2"
+            className="inline-flex items-center justify-center rounded-full border border-cream/20 px-2.5 py-1 text-[11px] text-cream/75 transition hover:border-cream/50 hover:text-cream focus-visible:outline-offset-2"
           >
-            ✕
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
       </header>
@@ -144,7 +145,7 @@ export function OrderPanel() {
             aria-hidden="true"
             className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-lamp/50 bg-lamp/15 text-2xl"
           >
-            ✓
+            <Check className="h-7 w-7 text-lamp" aria-hidden="true" />
           </div>
           <h3 className="mt-4 font-display text-lg font-semibold text-cream">
             {result?.mode === 'demo' ? 'Pesanan demo diterima' : 'Pesanan dibuat'}
@@ -167,7 +168,7 @@ export function OrderPanel() {
               setCheckout('idle')
               setResult(null)
             }}
-            className="mt-5 w-full rounded-full bg-caramel px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#c4733a] focus-visible:outline-offset-2"
+            className="mt-5 w-full rounded-full bg-caramel-deep px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-caramel-deeper focus-visible:outline-offset-2"
           >
             Pesan lagi
           </button>
@@ -211,9 +212,9 @@ export function OrderPanel() {
                             type="button"
                             onClick={() => removeItem(item.id)}
                             aria-label={`Kurangi ${item.name}`}
-                            className="h-7 w-7 rounded-full border border-cream/25 text-sm text-cream transition hover:border-lamp hover:text-lamp focus-visible:outline-offset-2"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-cream/25 text-sm text-cream transition hover:border-lamp hover:text-lamp focus-visible:outline-offset-2"
                           >
-                            −
+                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                           <span
                             aria-live="polite"
@@ -227,9 +228,9 @@ export function OrderPanel() {
                         type="button"
                         onClick={() => addItem(item.id)}
                         aria-label={`Tambah ${item.name}`}
-                        className="h-7 w-7 rounded-full border border-lamp/50 bg-lamp/10 text-sm text-lamp transition hover:bg-lamp/20 focus-visible:outline-offset-2"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-lamp/50 bg-lamp/10 text-sm text-lamp transition hover:bg-lamp/20 focus-visible:outline-offset-2"
                       >
-                        +
+                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   </li>
@@ -265,7 +266,7 @@ export function OrderPanel() {
               type="button"
               onClick={() => void beginCheckout()}
               disabled={count === 0 || checkout === 'processing'}
-              className="mt-3 w-full rounded-full bg-caramel px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#c4733a] focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:bg-cream/15 disabled:text-cream/40"
+              className="mt-3 w-full rounded-full bg-caramel-deep px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-caramel-deeper focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:bg-cream/15 disabled:text-cream/40"
             >
               {checkout === 'processing' ? 'Memproses…' : 'Lanjut ke pembayaran'}
             </button>

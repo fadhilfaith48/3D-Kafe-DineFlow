@@ -10,9 +10,6 @@ export type Vec3 = [number, number, number]
 /** Zona kafe yang punya petugas, label, dan kamera fokus sendiri. */
 export type ZoneId = 'dapur' | 'bar' | 'kasir' | 'makan'
 
-/** Petugas tetap yang muncul di kartu info. */
-export type StaffId = 'bima' | 'rani' | 'dina' | 'andi'
-
 /**
  * Satu dari empat keadaan kamera. Semua perpindahan (klik pin, tombol,
  * tur scroll) memakai daftar ini agar tidak ada dua sistem yang
@@ -24,22 +21,6 @@ export type StaffId = 'bima' | 'rani' | 'dina' | 'andi'
  * - `tour`   : kamera dijalankan oleh scroll (ScrollTrigger)
  */
 export type CameraMode = 'intro' | 'free' | 'focus' | 'tour' | 'walk'
-
-/** Gerakan tubuh yang dipilih prosedural oleh `Person.tsx`. */
-export type PersonAnimation =
-  | 'stir'
-  | 'brew'
-  | 'typing'
-  | 'walkCarry'
-  | 'sitEat'
-  | 'sitPhone'
-  | 'idle'
-
-/** Model rambut / kepala. */
-export type HairStyle = 'bun' | 'short' | 'long' | 'chefHat'
-
-/** Aksesori wajah atau dada. */
-export type Accessory = 'none' | 'mustache' | 'nametag' | 'glasses' | 'tie'
 
 /** Data satu area kafe: dipakai oleh pin, kartu info, tombol, dan tur. */
 export interface Zone {
@@ -80,8 +61,6 @@ export interface TierConfig {
   steamPerCup: number
   dust: number
   lightShafts: boolean
-  /** Karakter di luar fokus hanya diperbarui tiap N frame. */
-  characterUpdateEvery: number
 }
 
 export interface MenuItem {

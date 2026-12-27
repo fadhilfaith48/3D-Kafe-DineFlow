@@ -14,8 +14,6 @@ export const TIERS: Record<QualityTier, TierConfig> = {
     steamPerCup: 6,
     dust: 36,
     lightShafts: false,
-    // Karakter di luar fokus diperbarui tiap 2 frame.
-    characterUpdateEvery: 2,
   },
   medium: {
     dpr: [1.5, 2],
@@ -25,7 +23,6 @@ export const TIERS: Record<QualityTier, TierConfig> = {
     steamPerCup: 7,
     dust: 48,
     lightShafts: true,
-    characterUpdateEvery: 1,
   },
   high: {
     dpr: [2, 2],
@@ -36,7 +33,6 @@ export const TIERS: Record<QualityTier, TierConfig> = {
     steamPerCup: 9,
     dust: 60,
     lightShafts: true,
-    characterUpdateEvery: 1,
   },
 }
 

@@ -1,3 +1,4 @@
+import { Lightbulb } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import {
   useSceneStore,
@@ -77,13 +78,14 @@ export function LightingMenu() {
         aria-expanded={open}
         aria-haspopup="true"
         aria-label="Pengaturan lightformer"
-        className={`rounded-full border px-3.5 py-2 text-xs font-medium transition focus-visible:outline-offset-2 ${
+        className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition focus-visible:outline-offset-2 ${
           open
             ? 'border-lamp bg-lamp/20 text-cream'
             : 'border-cream/25 bg-ink/60 text-cream/90 hover:border-cream/50 hover:text-cream'
         }`}
       >
-        💡 Cahaya
+        <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+        Cahaya
       </button>
 
       {open ? (

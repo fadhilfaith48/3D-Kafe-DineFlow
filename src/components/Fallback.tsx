@@ -1,6 +1,8 @@
+import { ArrowRight } from 'lucide-react'
 import { useHeroStore } from '../store/useHeroStore'
 
-const FALLBACK_IMAGE: string | null = null
+// Dibuat oleh `npm run assets:fallback` (screenshot canvas tanpa UI).
+const FALLBACK_IMAGE: string | null = '/fallback-hero.webp'
 
 /**
  * Tampilan cadangan saat WebGL tidak tersedia atau 3D dimatikan.
@@ -16,6 +18,14 @@ export function Fallback() {
 
   return (
     <div className="absolute inset-0 overflow-hidden">
+      {/* Gradien selalu ada: jadi latar cadangan bila gambar gagal dimuat. */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(120% 90% at 22% 18%, #F1D9B4 0%, #D9A96F 26%, #9A5F36 55%, #4A2A18 82%, #24140C 100%)',
+        }}
+      />
       {FALLBACK_IMAGE ? (
         <img
           src={FALLBACK_IMAGE}
@@ -27,15 +37,7 @@ export function Fallback() {
             e.currentTarget.style.display = 'none'
           }}
         />
-      ) : (
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(120% 90% at 22% 18%, #F1D9B4 0%, #D9A96F 26%, #9A5F36 55%, #4A2A18 82%, #24140C 100%)',
-          }}
-        />
-      )}
+      ) : null}
 
       {/* overlay gelap */}
       <div
@@ -73,15 +75,13 @@ export function Fallback() {
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <a
               href="#menu"
-              className="group inline-flex items-center gap-2 rounded-full bg-caramel px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-caramel/25 transition hover:bg-[#c4733a]"
+              className="group inline-flex items-center gap-2 rounded-full bg-caramel-deep px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-caramel/25 transition hover:bg-caramel-deeper"
             >
               Lihat Menu
-              <span
+              <ArrowRight
                 aria-hidden="true"
-                className="transition-transform group-hover:translate-x-0.5"
-              >
-                →
-              </span>
+                className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+              />
             </a>
 
             {disable3D ? (
