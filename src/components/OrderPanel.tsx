@@ -1,23 +1,41 @@
-import { Check, Minus, Plus, ReceiptText, X } from 'lucide-react'
-import { useState } from 'react'
-import { formatRupiah, MENU_ITEMS } from '../data/menu'
+import { Check, Minus, Plus, QrCode, ReceiptText, RefreshCw, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { QRCodeSVG } from 'qrcode.react'
+import { cartKey, defaultVariant, formatRupiah, unitPrice } from '../data/menu'
 import { cartTotals } from '../lib/cart'
-import { createOrder, isLiveCheckout, type OrderResult } from '../lib/orderApi'
+import {
+  createOrder,
+  fetchPaymentStatus,
+  isLiveCheckout,
+  type OrderResult,
+} from '../lib/orderApi'
 import { useHeroStore } from '../store/useHeroStore'
+import { useMenuStore } from '../store/useMenuStore'
 import { useOrderStore } from '../store/useOrderStore'
 
-type CheckoutState = 'idle' | 'processing' | 'done' | 'error'
+type CheckoutState =
+  | 'idle'
+  | 'processing'
+  | 'qr'
+  | 'paid'
+  | 'expired'
+  | 'failed'
+  | 'done'
+  | 'error'
 
 /**
- * Panel pesanan mandiri yang dibuka dari QR meja (`?table=03&token=...`).
+ * Panel self-order dari QR meja (`?table=03&token=<qr_code_dineflow>`).
  *
- * Untuk sementara checkout berjalan sebagai demo lokal. Saat DineFlow API
- * tersedia, `OrderPanel` memakai adapter `createOrder` tanpa mengubah UI.
+ * Alur DineFlow: resolusi meja -> POST /orders -> POST /orders/{id}/checkout
+ * -> tampil QRIS (`qrContent`) -> polling status pembayaran.
+ * Tanpa API, checkout tetap bisa dicoba dalam mode demo lokal.
  */
 export function OrderPanel() {
   const orderMode = useOrderStore((state) => state.mode)
   const tableId = useOrderStore((state) => state.tableId)
   const tableToken = useOrderStore((state) => state.tableToken)
+  const dineflowTableId = useOrderStore((state) => state.dineflowTableId)
+  const dineflowTableNumber = useOrderStore((state) => state.dineflowTableNumber)
   const cart = useOrderStore((state) => state.cart)
   const note = useOrderStore((state) => state.note)
   const setMode = useOrderStore((state) => state.setMode)
@@ -27,46 +45,79 @@ export function OrderPanel() {
   const clearCart = useOrderStore((state) => state.clearCart)
   const heroMode = useHeroStore((state) => state.mode)
   const infoOpen = useHeroStore((state) => state.infoOpen)
+  const menu = useMenuStore((state) => state.items)
 
   const [collapsed, setCollapsed] = useState(false)
+  const [variants, setVariants] = useState<Record<number, number>>({})
   const [checkout, setCheckout] = useState<CheckoutState>('idle')
   const [result, setResult] = useState<OrderResult | null>(null)
   const [error, setError] = useState('')
+  const [statusTick, setStatusTick] = useState(0)
 
   // Walk dan kartu info zona memiliki kontrol sendiri; jangan biarkan panel
   // pesanan menutupi joystick atau kartu tersebut.
   const hiddenByCamera = heroMode === 'walk' || heroMode === 'focus' || infoOpen
+
+  // Polling status QRIS ke DineFlow selama halaman pembayaran tampil.
+  useEffect(() => {
+    if (checkout !== 'qr' || !result?.reference || hiddenByCamera) return
+    const reference = result.reference
+    let active = true
+    const poll = () => {
+      void fetchPaymentStatus(reference)
+        .then((status) => {
+          if (!active) return
+          if (status === 'paid') setCheckout('paid')
+          else if (status === 'expired') setCheckout('expired')
+          else if (status === 'failed') setCheckout('failed')
+        })
+        .catch(() => {
+          // Jaringan sesaat gagal; polling berikutnya tetap dicoba.
+        })
+    }
+    const timer = window.setInterval(poll, 4000)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [checkout, result?.reference, hiddenByCamera, statusTick])
 
   if (orderMode !== 'selfOrder' || !tableId || !tableToken || hiddenByCamera) {
     return null
   }
 
   const tableNumber = tableId.slice(-2)
-  const { count, subtotal } = cartTotals(cart, MENU_ITEMS)
+  const tableLabel = dineflowTableNumber ?? `Meja ${tableNumber}`
+  const { count, subtotal } = cartTotals(cart, menu)
+  const live = isLiveCheckout()
+  const tableReady = !live || dineflowTableId !== null
+
+  const variantFor = (itemId: number, itemMenu: typeof menu) => {
+    const item = itemMenu.find((entry) => entry.id === itemId)
+    if (!item) return null
+    const chosen = variants[itemId]
+    return (
+      item.variants.find((entry) => entry.id === chosen && entry.available) ??
+      defaultVariant(item)
+    )
+  }
 
   const beginCheckout = async () => {
-    if (count === 0 || checkout === 'processing') return
+    if (count === 0 || checkout === 'processing' || !tableReady) return
     setCheckout('processing')
     setError('')
 
     try {
       const order = await createOrder({
-        tableId,
+        tableId: dineflowTableId ?? 0,
         tableToken,
         cart,
+        items: menu,
         note,
       })
       setResult(order)
-
-      if (order.invoiceUrl) {
-        // Pembayaran Xendit dibuat di server DineFlow.
-        clearCart()
-        window.location.assign(order.invoiceUrl)
-        return
-      }
-
-      setCheckout('done')
       clearCart()
+      setCheckout(order.mode === 'demo' ? 'done' : 'qr')
     } catch (cause) {
       setCheckout('error')
       setError(
@@ -77,10 +128,16 @@ export function OrderPanel() {
     }
   }
 
+  const reset = () => {
+    setCheckout('idle')
+    setResult(null)
+    setError('')
+  }
+
   const close = () => {
     setMode('visitor')
     setCollapsed(false)
-    setCheckout('idle')
+    reset()
   }
 
   if (collapsed) {
@@ -91,7 +148,7 @@ export function OrderPanel() {
         className="pointer-events-auto absolute bottom-20 left-4 z-40 flex items-center gap-2 rounded-full border border-lamp/50 bg-ink/85 px-4 py-2 text-xs font-semibold text-cream shadow-lg backdrop-blur-sm transition hover:border-lamp sm:bottom-24 sm:left-6"
       >
         <ReceiptText className="h-4 w-4" aria-hidden="true" />
-        Meja {tableNumber}
+        {tableLabel}
         {count > 0 ? (
           <span className="rounded-full bg-lamp px-2 py-0.5 text-[10px] font-bold text-ink">
             {count}
@@ -101,10 +158,12 @@ export function OrderPanel() {
     )
   }
 
+  const paymentScreen = checkout === 'qr' || checkout === 'paid' || checkout === 'expired' || checkout === 'failed'
+
   return (
     <section
       aria-label={`Pesanan Meja ${tableNumber}`}
-      className="pointer-events-auto absolute inset-x-3 bottom-3 z-40 flex max-h-[72svh] flex-col overflow-hidden rounded-2xl border border-cream/20 bg-[#14100c]/96 shadow-[0_24px_60px_rgba(0,0,0,0.6)] backdrop-blur-md sm:inset-x-auto sm:right-5 sm:bottom-5 sm:max-h-[76svh] sm:w-[24rem] lg:right-8"
+      className="pointer-events-auto absolute inset-x-3 bottom-3 z-40 flex max-h-[82svh] flex-col overflow-hidden rounded-2xl border border-cream/20 bg-[#14100c]/96 shadow-[0_24px_60px_rgba(0,0,0,0.6)] backdrop-blur-md sm:inset-x-auto sm:right-5 sm:bottom-5 sm:max-h-[84svh] sm:w-[24rem] lg:right-8"
     >
       <header className="flex items-start justify-between gap-3 border-b border-cream/12 px-5 py-4">
         <div>
@@ -113,10 +172,10 @@ export function OrderPanel() {
           </p>
           <h2 className="mt-1 flex items-center gap-2 font-display text-xl font-semibold text-cream">
             <ReceiptText className="h-5 w-5 text-lamp" aria-hidden="true" />
-            Meja {tableNumber}
+            {tableLabel}
           </h2>
           <p className="mt-1 text-[11px] text-cream/55">
-            Meja dari tautan QR · verifikasi saat checkout
+            {live ? 'Terhubung ke DineFlow · bayar dengan QRIS' : 'Meja dari tautan QR · mode demo'}
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -148,91 +207,176 @@ export function OrderPanel() {
             <Check className="h-7 w-7 text-lamp" aria-hidden="true" />
           </div>
           <h3 className="mt-4 font-display text-lg font-semibold text-cream">
-            {result?.mode === 'demo' ? 'Pesanan demo diterima' : 'Pesanan dibuat'}
+            Pesanan demo diterima
           </h3>
           <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-cream/70">
-            Nomor pesanan{' '}
-            <span className="font-semibold text-cream">{result?.orderId}</span>.
-            {result?.mode === 'demo'
-              ? ' Pembayaran belum aktif — pesanan tidak dikirim ke dapur.'
-              : ' Pembayaran sedang disiapkan.'}
+            Nomor pesanan <span className="font-semibold text-cream">{result?.orderNumber}</span>.
+            {' '}Pembayaran belum aktif — pesanan tidak dikirim ke dapur.
           </p>
-          <p className="mx-auto mt-3 max-w-xs text-[11px] leading-relaxed text-cream/50">
-            {result?.mode === 'demo'
-              ? 'Setelah DineFlow + Xendit tersambung, langkah ini berubah menjadi halaman pembayaran.'
-              : 'Status pembayaran akan diperbarui oleh DineFlow.'}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setCheckout('idle')
-              setResult(null)
-            }}
-            className="mt-5 w-full rounded-full bg-caramel-deep px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-caramel-deeper focus-visible:outline-offset-2"
-          >
+          <button type="button" onClick={reset} className="mt-5 w-full rounded-full bg-caramel-deep px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-caramel-deeper focus-visible:outline-offset-2">
             Pesan lagi
           </button>
+          <button type="button" onClick={close} className="mt-2 w-full rounded-full border border-cream/25 px-5 py-2.5 text-sm font-medium text-cream/85 transition hover:border-cream/55 hover:text-cream focus-visible:outline-offset-2">
+            Tutup
+          </button>
+        </div>
+      ) : paymentScreen ? (
+        <div className="flex-1 overflow-y-auto px-5 py-5 text-center">
+          {checkout === 'qr' && result?.qrContent ? (
+            <>
+              <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-lamp/40 bg-lamp/10 px-3 py-1 text-[11px] font-semibold text-lamp">
+                <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                Scan QRIS untuk membayar
+              </div>
+              <div className="mx-auto mt-4 w-fit rounded-2xl bg-white p-3 shadow-lg">
+                <QRCodeSVG value={result.qrContent} size={190} level="M" />
+              </div>
+              <p className="mt-4 font-display text-lg font-semibold text-cream">
+                {formatRupiah(result.total)}
+              </p>
+              <p className="mt-1 text-xs text-cream/60">
+                Pesanan <span className="font-semibold text-cream/85">{result.orderNumber}</span>
+                {' · '}total sudah termasuk pajak
+              </p>
+              <p className="mt-2 text-[11px] leading-relaxed text-cream/50">
+                Setelah pembayaran selesai, status akan diperbarui otomatis.
+              </p>
+              <button
+                type="button"
+                onClick={() => setStatusTick((tick) => tick + 1)}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-cream/25 px-4 py-1.5 text-xs text-cream/80 transition hover:border-lamp hover:text-lamp"
+              >
+                <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                Cek status
+              </button>
+            </>
+          ) : (
+            <>
+              <div
+                aria-hidden="true"
+                className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-lamp/50 bg-lamp/15 text-2xl"
+              >
+                <Check className="h-7 w-7 text-lamp" aria-hidden="true" />
+              </div>
+              <h3 className="mt-4 font-display text-lg font-semibold text-cream">
+                {checkout === 'paid'
+                  ? 'Pembayaran diterima'
+                  : checkout === 'expired'
+                    ? 'Kode QRIS kedaluwarsa'
+                    : 'Pembayaran gagal'}
+              </h3>
+              <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-cream/70">
+                {checkout === 'paid'
+                  ? `Pesanan ${result?.orderNumber} sudah masuk dapur. Selamat menikmati!`
+                  : 'Silakan buat pesanan baru untuk mendapat kode QRIS terbaru.'}
+              </p>
+            </>
+          )}
           <button
             type="button"
-            onClick={close}
-            className="mt-2 w-full rounded-full border border-cream/25 px-5 py-2.5 text-sm font-medium text-cream/85 transition hover:border-cream/55 hover:text-cream focus-visible:outline-offset-2"
+            onClick={checkout === 'paid' ? close : reset}
+            className="mt-5 w-full rounded-full bg-caramel-deep px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-caramel-deeper focus-visible:outline-offset-2"
           >
-            Tutup
+            {checkout === 'paid' ? 'Tutup' : 'Pesan lagi'}
           </button>
         </div>
       ) : (
         <>
           <div className="flex-1 overflow-y-auto overscroll-contain px-3 py-3">
+            {!tableReady ? (
+              <p
+                role="alert"
+                className="mx-2.5 mb-3 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-[11px] leading-snug text-red-200"
+              >
+                Token QR meja tidak dikenal oleh DineFlow. Minta QR meja terbaru dari kasir.
+              </p>
+            ) : null}
             <ul className="space-y-1.5">
-              {MENU_ITEMS.map((item) => {
-                const qty = cart[item.id] ?? 0
+              {menu.map((item) => {
+                const available = item.available
+                const itemVariants = item.variants.filter((variant) => variant.available)
+                const chosen = variantFor(item.id, menu)
+                const price = unitPrice(item, chosen)
+                const key = cartKey(item.id, chosen?.id ?? 0)
+                const qty = cart[key] ?? 0
+
                 return (
                   <li
                     key={item.id}
-                    className={`flex items-center gap-3 rounded-xl px-2.5 py-2.5 transition ${
+                    className={`rounded-xl px-2.5 py-2.5 transition ${
                       qty > 0 ? 'bg-lamp/10' : 'hover:bg-white/5'
-                    }`}
+                    } ${!available ? 'opacity-55' : ''}`}
                   >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] font-semibold text-cream">
-                        {item.name}
-                      </p>
-                      <p className="text-[11px] text-cream/55">
-                        {formatRupiah(item.price)}
-                        {item.tag ? (
-                          <span className="ml-2 text-lamp/80">{item.tag}</span>
+                    <div className="flex items-center gap-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-semibold text-cream">
+                          {item.name}
+                          {item.isSpicy ? (
+                            <span className="ml-1.5 text-[10px] text-caramel-deep" title="Pedas">
+                              🌶
+                            </span>
+                          ) : null}
+                        </p>
+                        <p className="text-[11px] text-cream/55">
+                          {formatRupiah(price)}
+                          {item.code ? <span className="ml-2 text-cream/35">{item.code}</span> : null}
+                          {!available ? <span className="ml-2 text-red-300">Habis</span> : null}
+                        </p>
+                      </div>
+
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {qty > 0 ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => removeItem(key)}
+                              aria-label={`Kurangi ${item.name}`}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-cream/25 text-sm text-cream transition hover:border-lamp hover:text-lamp focus-visible:outline-offset-2"
+                            >
+                              <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                            <span
+                              aria-live="polite"
+                              className="w-5 text-center text-xs font-semibold text-cream"
+                            >
+                              {qty}
+                            </span>
+                          </>
                         ) : null}
-                      </p>
+                        <button
+                          type="button"
+                          disabled={!available || (itemVariants.length > 0 && !chosen)}
+                          onClick={() => addItem(key)}
+                          aria-label={`Tambah ${item.name}`}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-lamp/50 bg-lamp/10 text-sm text-lamp transition hover:bg-lamp/20 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:border-cream/15 disabled:bg-transparent disabled:text-cream/30"
+                        >
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      {qty > 0 ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => removeItem(item.id)}
-                            aria-label={`Kurangi ${item.name}`}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-cream/25 text-sm text-cream transition hover:border-lamp hover:text-lamp focus-visible:outline-offset-2"
-                          >
-                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                          <span
-                            aria-live="polite"
-                            className="w-5 text-center text-xs font-semibold text-cream"
-                          >
-                            {qty}
-                          </span>
-                        </>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => addItem(item.id)}
-                        aria-label={`Tambah ${item.name}`}
-                        className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-lamp/50 bg-lamp/10 text-sm text-lamp transition hover:bg-lamp/20 focus-visible:outline-offset-2"
-                      >
-                        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </div>
+                    {itemVariants.length > 1 && available ? (
+                      <label className="mt-2 flex items-center gap-2 px-0.5 text-[10px] text-cream/50">
+                        <span>Varian</span>
+                        <select
+                          value={chosen?.id ?? ''}
+                          onChange={(event) =>
+                            setVariants((prev) => ({
+                              ...prev,
+                              [item.id]: Number(event.target.value),
+                            }))
+                          }
+                          aria-label={`Pilih varian ${item.name}`}
+                          className="flex-1 rounded-lg border border-cream/15 bg-ink/70 px-2 py-1 text-[11px] text-cream focus:border-lamp/60 focus:outline-none"
+                        >
+                          {itemVariants.map((variant) => (
+                            <option key={variant.id} value={variant.id}>
+                              {variant.name} · {formatRupiah(variant.price)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ) : null}
                   </li>
                 )
               })}
@@ -245,7 +389,7 @@ export function OrderPanel() {
               <textarea
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
-                maxLength={160}
+                maxLength={255}
                 rows={2}
                 placeholder="Contoh: tanpa gula, es sedikit"
                 className="mt-1.5 w-full resize-none rounded-xl border border-cream/15 bg-ink/60 px-3 py-2 text-xs text-cream placeholder:text-cream/35 focus:border-lamp/60 focus:outline-none"
@@ -255,9 +399,7 @@ export function OrderPanel() {
 
           <footer className="border-t border-cream/12 px-5 py-4">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="text-xs text-cream/60">
-                {count} porsi
-              </span>
+              <span className="text-xs text-cream/60">{count} porsi</span>
               <span className="font-display text-lg font-semibold text-cream">
                 {formatRupiah(subtotal)}
               </span>
@@ -265,7 +407,7 @@ export function OrderPanel() {
             <button
               type="button"
               onClick={() => void beginCheckout()}
-              disabled={count === 0 || checkout === 'processing'}
+              disabled={count === 0 || checkout === 'processing' || !tableReady}
               className="mt-3 w-full rounded-full bg-caramel-deep px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-caramel-deeper focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:bg-cream/15 disabled:text-cream/40"
             >
               {checkout === 'processing' ? 'Memproses…' : 'Lanjut ke pembayaran'}
@@ -279,9 +421,9 @@ export function OrderPanel() {
               </p>
             ) : null}
             <p className="mt-2 text-center text-[10px] leading-snug text-cream/45">
-              {isLiveCheckout()
-                ? 'Pembayaran aman diproses lewat DineFlow · Xendit.'
-                : 'Mode demo — pembayaran DineFlow/Xendit segera tersedia.'}
+              {live
+                ? 'QRIS diproses DineFlow · Xendit. Total akhir sudah termasuk pajak.'
+                : 'Mode demo — pesanan tidak dikirim ke DineFlow.'}
             </p>
           </footer>
         </>

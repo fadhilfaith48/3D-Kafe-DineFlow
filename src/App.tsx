@@ -12,20 +12,23 @@ import { SceneBoundary } from './components/SceneBoundary'
 import { WalkTouchControls } from './components/WalkTouchControls'
 import { SCROLL } from './config/scene'
 import { tableFromQuery } from './data/sceneLayout'
+import { fetchMenuItems, isLiveCheckout, resolveTableByToken } from './lib/orderApi'
 import { useHeroVisibility } from './hooks/useHeroVisibility'
 import { usePerformanceTier } from './hooks/usePerformanceTier'
 import { useReducedMotion } from './hooks/usePrefersReducedMotion'
 import { useWebGLSupport } from './hooks/useWebGLSupport'
 import { useHeroStore } from './store/useHeroStore'
+import { useMenuStore } from './store/useMenuStore'
 import { useOrderStore } from './store/useOrderStore'
 
 // three.js dimuat secara lazy agar bundle awal tetap ringan.
 const HeroScene3D = lazy(() => import('./three/hero/HeroScene3D'))
 
 export default function App() {
-  // QR meja: ?table=03 atau ?table=03&token=...
+  // QR meja: ?table=03&token=<qr_code_dineflow>
   const setMode = useOrderStore((s) => s.setMode)
   const setTableInfo = useOrderStore((s) => s.setTableInfo)
+  const setDineflowTable = useOrderStore((s) => s.setDineflowTable)
   const expireSession = useOrderStore((s) => s.expireSession)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -33,8 +36,39 @@ export default function App() {
     const token = params.get('token')
     if (!table) return
     setTableInfo(table, token)
-    if (token) setMode('selfOrder')
-  }, [setMode, setTableInfo])
+    if (!token) return
+    setMode('selfOrder')
+
+    // Token QR DineFlow di-resolve sekali untuk mendapat `tables.id` numerik.
+    if (!isLiveCheckout()) return
+    let active = true
+    void resolveTableByToken(token)
+      .then((resolved) => {
+        if (active) setDineflowTable(resolved.id, resolved.number)
+      })
+      .catch(() => {
+        if (active) setDineflowTable(null, null)
+      })
+    return () => {
+      active = false
+    }
+  }, [setMode, setTableInfo, setDineflowTable])
+
+  // Katalog menu diambil live dari DineFlow; fallback ke snapshot bila gagal.
+  useEffect(() => {
+    if (!isLiveCheckout()) return
+    let active = true
+    void fetchMenuItems()
+      .then((items) => {
+        if (active) useMenuStore.getState().setItems(items)
+      })
+      .catch(() => {
+        // Biarkan katalog fallback tetap tampil.
+      })
+    return () => {
+      active = false
+    }
+  }, [])
 
   // Sesi QR lama (mis. tautan dibuka lagi besok) tidak boleh terus aktif.
   useEffect(() => {

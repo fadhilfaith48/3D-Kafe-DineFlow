@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
-import { MENU_ITEMS, formatRupiah } from '../data/menu'
+import { formatRupiah } from '../data/menu'
 import { gsap } from '../lib/gsap'
 import { useHeroStore } from '../store/useHeroStore'
+import { useMenuStore } from '../store/useMenuStore'
 
 /**
  * Bagian menu tujuan scroll kamera. Kartu muncul bertahap
@@ -10,6 +11,7 @@ import { useHeroStore } from '../store/useHeroStore'
 export function MenuSection() {
   const section = useRef<HTMLElement>(null)
   const reducedMotion = useHeroStore((state) => state.reducedMotion)
+  const menu = useMenuStore((state) => state.items)
 
   useEffect(() => {
     const element = section.current
@@ -49,17 +51,17 @@ export function MenuSection() {
         <div className="flex flex-col gap-6 border-b border-cream/12 pb-10 md:flex-row md:items-end md:justify-between">
           <div className="max-w-xl">
             <p className="text-[11px] font-semibold tracking-[0.28em] text-lamp uppercase">
-              Menu Kopi Senja
+              Menu DineFlow
             </p>
             <h2
               id="menu-title"
               className="mt-3 font-display text-3xl leading-tight font-semibold text-cream sm:text-4xl"
             >
-              Seduh pelan, nikmati sore.
+              Pilih hidangan, pesan langsung dari meja.
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-cream/70 sm:text-base">
-              Semua kopi digiling saat dipesan. Biji dari petani Gayo dan Lampung,
-              disangrai setiap dua minggu di dapur kami. Harga sudah termasuk pajak.
+              Menu diambil langsung dari DineFlow. Pesan lewat QR di meja dan
+              bayar dengan QRIS — total akhir sudah termasuk pajak.
             </p>
           </div>
           <dl className="flex gap-8 text-sm">
@@ -75,7 +77,7 @@ export function MenuSection() {
         </div>
 
         <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {MENU_ITEMS.map((item) => (
+          {menu.map((item) => (
             <li
               key={item.id}
               data-card
@@ -86,19 +88,26 @@ export function MenuSection() {
                   <h3 className="font-display text-xl font-semibold text-cream">
                     {item.name}
                   </h3>
-                  {item.tag ? (
-                    <span className="rounded-full border border-lamp/35 bg-lamp/10 px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em] text-lamp uppercase">
-                      {item.tag}
-                    </span>
-                  ) : null}
+                  <span className="shrink-0 rounded-full border border-lamp/35 bg-lamp/10 px-2.5 py-1 text-[10px] font-semibold tracking-[0.12em] text-lamp uppercase">
+                    {item.code}
+                  </span>
                 </div>
                 <p className="mt-3 text-sm leading-relaxed text-cream/65">
-                  {item.description}
+                  {item.description || 'Tersedia untuk pemesanan mandiri.'}
                 </p>
               </div>
-              <p className="mt-6 font-display text-lg font-semibold text-lamp">
-                {formatRupiah(item.price)}
-              </p>
+              <div className="mt-6 flex items-baseline justify-between gap-2">
+                <p className="font-display text-lg font-semibold text-lamp">
+                  {formatRupiah(item.price)}
+                </p>
+                {!item.available ? (
+                  <span className="text-[11px] font-semibold text-red-300">Habis</span>
+                ) : item.variants.length > 0 ? (
+                  <span className="text-[11px] text-cream/45">
+                    {item.variants.length} varian
+                  </span>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>

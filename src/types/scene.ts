@@ -63,12 +63,37 @@ export interface TierConfig {
   lightShafts: boolean
 }
 
-export interface MenuItem {
-  id: string
+/** Varian menu dari DineFlow (mis. Original / Besar). */
+export interface MenuVariant {
+  id: number
   name: string
-  description: string
   price: number
-  tag?: string
+  available: boolean
+  order?: number
+  imageUrl?: string | null
+}
+
+/** Item menu sesuai resource DineFlow `GET /api/menu-items`. */
+export interface MenuItem {
+  id: number
+  code: string
+  name: string
+  description: string | null
+  price: number
+  categoryId: number
+  available: boolean
+  isSpicy: boolean
+  imageUrl?: string | null
+  variants: MenuVariant[]
+}
+
+/** Meja sesuai resource DineFlow `GET /api/tables/{qrCode}`. */
+export interface DineflowTable {
+  id: number
+  number: string
+  status: string
+  seats: number
+  qrCode?: string | null
 }
 
 export interface DeviceHints {

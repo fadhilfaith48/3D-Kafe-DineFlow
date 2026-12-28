@@ -1,46 +1,127 @@
-import type { MenuItem } from '../types/scene'
+import type { MenuItem, MenuVariant } from '../types/scene'
 
-/** Enam menu andalan Kopi Senja. */
-export const MENU_ITEMS: MenuItem[] = [
+/**
+ * Snapshot katalog DineFlow (`GET /api/menu-items`) yang dipakai saat API
+ * belum bisa dijangkau (offline / mode demo). Saat API aktif, daftar menu
+ * diambil langsung dari DineFlow lewat `fetchMenuItems()`.
+ */
+export const FALLBACK_MENU_ITEMS: MenuItem[] = [
   {
-    id: 'senja-latte',
-    name: 'Senja Latte',
-    description: 'Espresso ganda, susu steamed, dan sirup karamel rumahan. Manisnya pas.',
-    price: 32000,
-    tag: 'Signature',
+    id: 1, code: '#M01', name: 'Nasi Goreng Spesial',
+    description: 'Nasi goreng dengan telur, ayam, dan kerupuk',
+    price: 19000, categoryId: 1, available: true, isSpicy: true, variants: [],
   },
   {
-    id: 'es-kopi-susu',
-    name: 'Es Kopi Susu Gula Aren',
-    description: 'Kopi robusta-arabika, susu segar, gula aren cair. Pilihan paling laris.',
-    price: 26000,
-    tag: 'Favorit',
+    id: 2, code: '#M02', name: 'Ayam Bakar',
+    description: 'Ayam bakar bumbu kecap, sambal, lalapan',
+    price: 22000, categoryId: 1, available: true, isSpicy: true, variants: [],
   },
   {
-    id: 'manual-brew',
-    name: 'Manual Brew V60',
-    description: 'Single origin Gayo, diseduh manual di depan Anda. Notes jeruk dan cokelat.',
-    price: 38000,
+    id: 3, code: '#M03', name: 'Mie Ayam',
+    description: 'Mie ayam pangsit dengan kuah kaldu',
+    price: 16000, categoryId: 1, available: true, isSpicy: true,
+    variants: [
+      { id: 29, name: 'Original', price: 16000, available: true, order: 0 },
+      { id: 30, name: 'Besar', price: 22000, available: true, order: 1 },
+    ],
   },
   {
-    id: 'matcha-senja',
-    name: 'Matcha Senja',
-    description: 'Matcha upacara, susu oat, sedikit madu. Untuk yang ingin tanpa kopi.',
-    price: 35000,
+    id: 4, code: '#M04', name: 'Sate Ayam (10)',
+    description: 'Sate ayam dengan bumbu kacang',
+    price: 25000, categoryId: 1, available: true, isSpicy: false, variants: [],
   },
   {
-    id: 'croissant',
-    name: 'Croissant Mentega',
-    description: 'Dipanggang tiap pagi, berlapis mentega Prancis. Renyah di luar, lembut di dalam.',
-    price: 24000,
+    id: 5, code: '#M05', name: 'Gado-Gado',
+    description: 'Sayuran rebus, tahu tempe, bumbu kacang',
+    price: 15000, categoryId: 1, available: true, isSpicy: false, variants: [],
   },
   {
-    id: 'kopi-tubruk',
-    name: 'Kopi Tubruk Warisan',
-    description: 'Robusta lampung digiling kasar, diseduh tubruk. Pahit jujur, aroma kuat.',
-    price: 18000,
+    id: 6, code: '#M06', name: 'Soto Ayam',
+    description: 'Soto ayam dengan nasi dan emping',
+    price: 17000, categoryId: 1, available: true, isSpicy: false, variants: [],
+  },
+  {
+    id: 7, code: '#M07', name: 'Nasi Uduk',
+    description: 'Nasi uduk dengan ayam goreng dan sambal',
+    price: 19000, categoryId: 1, available: false, isSpicy: true, variants: [],
+  },
+  {
+    id: 8, code: '#M08', name: 'Es Teh Manis',
+    description: null,
+    price: 5000, categoryId: 2, available: true, isSpicy: false, variants: [],
+  },
+  {
+    id: 9, code: '#M09', name: 'Es Jeruk',
+    description: null,
+    price: 7000, categoryId: 2, available: true, isSpicy: false,
+    variants: [
+      { id: 31, name: 'Original', price: 7000, available: true, order: 0 },
+      { id: 32, name: 'Besar', price: 10000, available: true, order: 1 },
+    ],
+  },
+  {
+    id: 10, code: '#M10', name: 'Jus Alpukat',
+    description: 'Jus alpukat segar dengan susu cokelat',
+    price: 12000, categoryId: 2, available: false, isSpicy: false, variants: [],
+  },
+  {
+    id: 11, code: '#M11', name: 'Es Kelapa Muda',
+    description: null,
+    price: 15000, categoryId: 2, available: true, isSpicy: false, variants: [],
+  },
+  {
+    id: 12, code: '#M12', name: 'Kopi Hitam',
+    description: null,
+    price: 8000, categoryId: 2, available: true, isSpicy: false, variants: [],
+  },
+  {
+    id: 13, code: '#M13', name: 'Teh Hangat',
+    description: null,
+    price: 4000, categoryId: 2, available: true, isSpicy: false, variants: [],
+  },
+  {
+    id: 14, code: '#M14', name: 'Pisang Goreng',
+    description: 'Pisang goreng dengan cokelat dan keju',
+    price: 12000, categoryId: 3, available: true, isSpicy: false, variants: [],
+  },
+  {
+    id: 15, code: '#M15', name: 'Es Krim Vanilla',
+    description: null,
+    price: 10000, categoryId: 3, available: true, isSpicy: false, variants: [],
+  },
+  {
+    id: 16, code: '#M16', name: 'Puding Cokelat',
+    description: null,
+    price: 9000, categoryId: 3, available: true, isSpicy: false, variants: [],
+  },
+  {
+    id: 17, code: '#M17', name: 'Roti Bakar',
+    description: 'Roti bakar isi cokelat keju',
+    price: 13000, categoryId: 3, available: true, isSpicy: false, variants: [],
+  },
+  {
+    id: 18, code: '#M18', name: 'Paket Nasi Ayam + Es Teh',
+    description: 'Hemat: ayam bakar + nasi + es teh manis',
+    price: 25000, categoryId: 4, available: true, isSpicy: false, variants: [],
+  },
+  {
+    id: 19, code: '#M19', name: 'Paket Nasi Goreng + Es Jeruk',
+    description: 'Hemat: nasi goreng spesial + es jeruk',
+    price: 23000, categoryId: 4, available: true, isSpicy: false, variants: [],
+  },
+  {
+    id: 23, code: '#M20', name: 'Tahu tek',
+    description: 'makanan khas',
+    price: 12000, categoryId: 1, available: true, isSpicy: true,
+    variants: [
+      { id: 35, name: 'Origanal', price: 12000, available: true, order: 0 },
+      { id: 36, name: '+ telur', price: 15000, available: true, order: 1 },
+    ],
   },
 ]
+
+/** Alias kompatibilitas untuk komponen yang memakai katalog statis. */
+export const MENU_ITEMS = FALLBACK_MENU_ITEMS
 
 export const formatRupiah = (value: number) =>
   new Intl.NumberFormat('id-ID', {
@@ -48,3 +129,30 @@ export const formatRupiah = (value: number) =>
     currency: 'IDR',
     maximumFractionDigits: 0,
   }).format(value)
+
+/** Kunci keranjang yang membedakan varian dari item yang sama. */
+export function cartKey(menuItemId: number, variantId = 0): string {
+  return variantId > 0 ? `${menuItemId}:${variantId}` : `${menuItemId}`
+}
+
+/** Varian pertama yang tersedia; `null` bila item tanpa varian. */
+export function defaultVariant(item: MenuItem): MenuVariant | null {
+  const available = item.variants.filter((variant) => variant.available)
+  if (available.length === 0) return null
+  return [...available].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))[0]
+}
+
+/** Harga satuan efektif (harga varian bila ada, else harga item). */
+export function unitPrice(item: MenuItem, variant: MenuVariant | null): number {
+  return variant ? variant.price : item.price
+}
+
+/** Parse kunci keranjang menjadi item + varian yang sesuai katalog. */
+export function parseCartKey(key: string, items: MenuItem[]) {
+  const [rawId, rawVariantId] = key.split(':')
+  const item = items.find((entry) => entry.id === Number(rawId))
+  if (!item) return null
+  const variantId = rawVariantId ? Number(rawVariantId) : 0
+  const variant = item.variants.find((entry) => entry.id === variantId) ?? null
+  return { item, variant, price: unitPrice(item, variant) }
+}

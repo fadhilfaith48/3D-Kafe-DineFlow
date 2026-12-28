@@ -1,94 +1,216 @@
-import { MENU_ITEMS } from '../data/menu'
-import type { Cart } from '../store/useOrderStore'
+import { FALLBACK_MENU_ITEMS } from '../data/menu'
 import { cartLines } from './cart'
+import type { Cart } from '../store/useOrderStore'
+import type { DineflowTable, MenuItem } from '../types/scene'
+
+/** Base URL API DineFlow. Bisa dioverride lewat `VITE_DINEFLOW_API_URL`. */
+const DEFAULT_API_URL = 'https://dineflow.duckdns.org/api'
+const DEVICE_ID_KEY = 'kopi-senja:device-id'
 
 export interface CreateOrderInput {
-  tableId: string
+  /** `tables.id` numerik dari DineFlow (bukan nomor meja 3D). */
+  tableId: number
+  /** Token QR meja DineFlow, dipakai untuk resolusi & audit. */
   tableToken: string
   cart: Cart
+  items: MenuItem[]
   note?: string
 }
 
 export interface OrderResult {
   orderId: string
+  orderNumber: string
   status: string
+  /** Total final dari DineFlow (sudah termasuk PPN). */
   total: number
-  /** Halaman pembayaran Xendit dari DineFlow (jika tersedia). */
-  invoiceUrl?: string
-  /** `demo` = belum ada API; `live` = respons DineFlow. */
+  /** Payload QRIS dari Xendit via DineFlow untuk dirender sebagai QR. */
+  qrContent?: string
+  reference?: string
   mode: 'demo' | 'live'
 }
 
-interface OrderResponse {
-  orderId?: string
-  status?: string
-  total?: number
-  invoiceUrl?: string
-}
+export type PaymentStatus = 'pending' | 'paid' | 'expired' | 'failed'
 
-/** URL API DineFlow. Kosong = checkout demo lokal. */
+/** URL API DineFlow (tanpa trailing slash). Kosong = mode demo lokal. */
 export function dineflowApiUrl(): string {
-  return (import.meta.env.VITE_DINEFLOW_API_URL ?? '').trim().replace(/\/$/, '')
+  const raw = import.meta.env.VITE_DINEFLOW_API_URL
+  if (raw === '') return ''
+  const text = raw === undefined || raw === null ? DEFAULT_API_URL : String(raw)
+  return text.trim().replace(/\/+$/, '')
 }
 
 export function isLiveCheckout(): boolean {
   return dineflowApiUrl().length > 0
 }
 
-function demoOrderId(): string {
-  return `DEMO-${Date.now().toString(36).toUpperCase().slice(-5)}`
+/** ID perangkat stabil untuk kuota self-order DineFlow (8–64 char). */
+export function deviceId(): string {
+  const fallback = () => `web-${Math.random().toString(36).slice(2, 18)}`
+  try {
+    const saved = localStorage.getItem(DEVICE_ID_KEY)
+    if (saved && saved.length >= 8 && saved.length <= 64) return saved
+    const uuid =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID().replace(/-/g, '').slice(0, 20)
+        : Math.random().toString(36).slice(2, 18)
+    const next = `web-${uuid}`
+    localStorage.setItem(DEVICE_ID_KEY, next)
+    return next
+  } catch {
+    return fallback()
+  }
+}
+
+/** Kunci idempotensi per percobaan checkout (8–64 char). */
+export function idempotencyKey(): string {
+  const random =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID().replace(/-/g, '')
+      : Math.random().toString(36).slice(2) + Date.now().toString(36)
+  return `idem-${random}`.slice(0, 64)
+}
+
+/** Bungkus respons JSON yang kadang memakai `{ data: ... }`, kadang flat. */
+function unwrap<T>(json: unknown): T {
+  if (json && typeof json === 'object' && 'data' in json) {
+    return (json as { data: T }).data
+  }
+  return json as T
+}
+
+async function readError(response: Response): Promise<string> {
+  try {
+    const json = (await response.json()) as unknown
+    if (json && typeof json === 'object') {
+      const record = json as Record<string, unknown>
+      const message = record.message ?? record.error
+      if (typeof message === 'string' && message.trim()) return message
+      if (Array.isArray(message) && typeof message[0] === 'string') return message[0]
+    }
+  } catch {
+    // abaikan body non-JSON
+  }
+  return `DineFlow menolak permintaan (HTTP ${response.status}).`
+}
+
+async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const api = dineflowApiUrl()
+  if (!api) throw new Error('API DineFlow belum dikonfigurasi.')
+  const response = await fetch(`${api}${path}`, init)
+  if (!response.ok) throw new Error(await readError(response))
+  return unwrap<T>((await response.json()) as unknown)
+}
+
+/** Ambil katalog menu terbaru dari DineFlow. */
+export async function fetchMenuItems(): Promise<MenuItem[]> {
+  if (!isLiveCheckout()) return FALLBACK_MENU_ITEMS
+  const json = await requestJson<unknown>('/menu-items')
+  const list = Array.isArray(json)
+    ? json
+    : (json as { data?: unknown }).data
+  if (!Array.isArray(list)) {
+    throw new Error('Respons menu DineFlow tidak valid.')
+  }
+  return list as MenuItem[]
+}
+
+/** Resolusi token QR meja DineFlow -> data meja (id numerik). */
+export async function resolveTableByToken(token: string): Promise<DineflowTable> {
+  const clean = token.trim()
+  if (!clean) throw new Error('Token QR meja kosong.')
+  return requestJson<DineflowTable>(`/tables/${encodeURIComponent(clean)}`)
 }
 
 /**
- * Satu pintu checkout untuk panel pesanan.
+ * Satu pintu self-order:
+ * - mode demo (tanpa API): order lokal, tidak dikirim ke server.
+ * - mode live: POST /orders lalu POST /orders/{id}/checkout (QRIS Xendit).
  *
- * - Tanpa `VITE_DINEFLOW_API_URL`: membuat pesanan demo lokal (tanpa jaringan).
- * - Dengan URL: `POST {DINEFLOW_API_URL}/orders`, lalu panel mengarahkan ke
- *   `invoiceUrl` Xendit yang dibuat di server DineFlow.
- *
- * Secret key Xendit tidak boleh ada di frontend; endpoint inilah batas
- * integrasinya.
+ * Total & harga dihitung ulang oleh DineFlow; frontend hanya menampilkan
+ * `qrContent` hasil checkout dan memantau status pembayarannya.
  */
 export async function createOrder(input: CreateOrderInput): Promise<OrderResult> {
-  const lines = cartLines(input.cart, MENU_ITEMS)
-  const localTotal = lines.reduce((sum, line) => sum + line.price * line.qty, 0)
   const api = dineflowApiUrl()
+  const lines = cartLines(input.cart, input.items)
 
   if (!api) {
     await new Promise((resolve) => setTimeout(resolve, 500))
+    const total = lines.reduce((sum, line) => sum + line.price * line.qty, 0)
+    const suffix = Date.now().toString(36).toUpperCase().slice(-5)
     return {
-      orderId: demoOrderId(),
+      orderId: `DEMO-${suffix}`,
+      orderNumber: `DEMO-${suffix}`,
       status: 'demo',
-      total: localTotal,
+      total,
       mode: 'demo',
     }
   }
 
-  const response = await fetch(`${api}/orders`, {
+  if (lines.length === 0) throw new Error('Keranjang masih kosong.')
+  if (!Number.isFinite(input.tableId) || input.tableId <= 0) {
+    throw new Error('Meja DineFlow belum terverifikasi.')
+  }
+
+  const note = input.note?.trim() || undefined
+  const created = await requestJson<{
+    id: number
+    orderNumber?: string
+    status?: string
+    total?: number
+  }>('/orders', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Device-Id': deviceId(),
+      'X-Idempotency-Key': idempotencyKey(),
+    },
     body: JSON.stringify({
       tableId: input.tableId,
-      tableToken: input.tableToken,
-      items: lines.map((line) => ({ menuId: line.menuId, qty: line.qty })),
-      note: input.note?.trim() || undefined,
+      items: lines.map((line) => ({
+        menuItemId: line.menuItemId,
+        quantity: line.qty,
+        ...(line.variantName ? { variantName: line.variantName } : {}),
+        ...(note ? { note } : {}),
+      })),
     }),
   })
 
-  if (!response.ok) {
-    throw new Error(`DineFlow menolak pesanan (HTTP ${response.status}).`)
+  if (!created.id) {
+    throw new Error('Respons DineFlow tidak berisi id pesanan.')
   }
 
-  const data = (await response.json()) as OrderResponse
-  if (!data.orderId) {
-    throw new Error('Respons DineFlow tidak berisi orderId.')
+  const checkout = await requestJson<{
+    reference?: string
+    qrContent?: string
+    gateway?: string
+    status?: string
+  }>(`/orders/${created.id}/checkout`, { method: 'POST' })
+
+  if (!checkout.qrContent || !checkout.reference) {
+    throw new Error('DineFlow belum menghasilkan QRIS untuk pesanan ini.')
   }
 
   return {
-    orderId: data.orderId,
-    status: data.status ?? 'pending_payment',
-    total: typeof data.total === 'number' ? data.total : localTotal,
-    invoiceUrl: data.invoiceUrl,
+    orderId: String(created.id),
+    orderNumber: created.orderNumber ?? `ORD-${created.id}`,
+    status: created.status ?? 'menunggu',
+    total: typeof created.total === 'number' ? created.total : 0,
+    qrContent: checkout.qrContent,
+    reference: checkout.reference,
     mode: 'live',
   }
+}
+
+/** Cek status pembayaran QRIS dari DineFlow. */
+export async function fetchPaymentStatus(reference: string): Promise<PaymentStatus> {
+  const json = await requestJson<{ status?: string; payment?: { status?: string } }>(
+    `/payments/${encodeURIComponent(reference)}/status`,
+  )
+  const raw = (json.status ?? json.payment?.status ?? 'pending').toLowerCase()
+  if (['paid', 'lunas', 'success', 'succeeded', 'completed', 'settlement'].includes(raw)) {
+    return 'paid'
+  }
+  if (['expired', 'kadaluarsa'].includes(raw)) return 'expired'
+  if (['failed', 'gagal', 'cancelled', 'canceled'].includes(raw)) return 'failed'
+  return 'pending'
 }

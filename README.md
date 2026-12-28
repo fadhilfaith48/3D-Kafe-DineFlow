@@ -99,57 +99,60 @@ point light, dan label **“Meja 03 · QR aktif”** di atas meja tersebut.
 
 ### Pesanan mandiri
 
-Menambahkan `&token=...` membuka panel pesanan mandiri untuk meja tersebut:
+Format QR meja:
 
-- daftar menu dengan tombol tambah/kurangi,
-- catatan opsional untuk dapur/barista,
-- subtotal dan jumlah porsi,
-- tombol **Lanjut ke pembayaran**.
+```text
+https://3-d-kafe-dine-flow.vercel.app/?table=03&token=<qr_code_dineflow>
+```
+
+- `table=03` (juga `3`, `table_3`, `table_03`) → meja 3D yang ditandai cincin cahaya.
+- `token=...` → `tables.qr_code` DineFlow, di-resolve lewat `GET /api/tables/{token}`
+  untuk mendapat `tables.id` numerik.
+
+Menambahkan `&token=...` membuka panel pesanan mandiri:
+
+- daftar menu **langsung dari DineFlow** (`GET /api/menu-items`), lengkap dengan
+  pilihan varian untuk item yang memilikinya,
+- catatan opsional (dikirim ke semua item saat checkout),
+- estimasi subtotal & jumlah porsi,
+- tombol **Lanjut ke pembayaran** → QRIS dari DineFlow/Xendit,
+- polling status pembayaran otomatis sampai lunas / kedaluwarsa / gagal.
 
 Keranjang disimpan di `useOrderStore` (localStorage) dan otomatis dikosongkan
 saat pindah meja. Sesi QR berlaku **6 jam** (`ORDER_SESSION_MS`); tautan lama
 tidak lagi membuka panel setelah kedaluwarsa. Panel juga menyingkir otomatis
 saat walk atau kartu info zona terbuka agar tidak menutupi kontrolnya.
-Checkout saat ini berjalan sebagai **demo lokal** — belum ada
-pesanan yang dikirim. Integrasi DineFlow + Xendit tinggal mengisi
-`VITE_DINEFLOW_API_URL` (lihat bagian **Integrasi pembayaran** di bawah).
 
-## Integrasi pembayaran
+## Integrasi DineFlow (QRIS)
 
-Checkout memakai satu adapter di `src/lib/orderApi.ts`:
+Semua panggilan API ada di `src/lib/orderApi.ts`. Base URL default:
+`https://dineflow.duckdns.org/api`, bisa dioverride lewat env di Vercel:
 
-- **Tanpa env** → pesanan demo lokal; tidak ada request jaringan.
-- **Dengan env** → `POST {VITE_DINEFLOW_API_URL}/orders`, lalu browser
-  diarahkan ke `invoiceUrl` Xendit yang dibuat oleh server DineFlow.
-
-```powershell
-# .env.local
-VITE_DINEFLOW_API_URL=https://api.dineflow.example
+```env
+VITE_DINEFLOW_API_URL=https://dineflow.duckdns.org/api
 ```
 
-Kontrak yang dipakai panel:
+Set `FRONTEND_URL=https://3-d-kafe-dine-flow.vercel.app` di `.env` backend
+DineFlow (VPS) agar CORS mengizinkan origin ini. Untuk meniru mode demo lokal
+(offline / E2E), isi `VITE_DINEFLOW_API_URL=` kosong.
 
-```json
-POST /orders
-{
-  "tableId": "table_03",
-  "tableToken": "dari-url-qr",
-  "items": [{ "menuId": "senja-latte", "qty": 2 }],
-  "note": "tanpa gula"
-}
+Alur self-order:
 
-Response
-{
-  "orderId": "ord_123",
-  "status": "pending_payment",
-  "total": 64000,
-  "invoiceUrl": "https://checkout.xendit.co/..."
-}
-```
+1. `GET /api/menu-items` → katalog menu + varian.
+2. `GET /api/tables/{token}` → `tables.id` numerik.
+3. `POST /api/orders` dengan header `X-Device-Id` & `X-Idempotency-Key`:
+   ```json
+   {
+     "tableId": 1,
+     "items": [{ "menuItemId": 8, "quantity": 2, "note": "tanpa gula" }]
+   }
+   ```
+4. `POST /api/orders/{id}/checkout` → balas `qrContent` (QRIS Xendit), dirender
+   di panel dengan `QRCodeSVG`; **total final dihitung ulang server** (termasuk PPN).
+5. `GET /api/payments/{reference}/status` → polling status pembayaran.
 
-Server DineFlow yang bertugas memvalidasi token meja, menghitung ulang harga,
-membuat invoice Xendit, dan menerima webhook pembayaran. **Jangan** menaruh
-secret key Xendit di frontend atau di variabel `VITE_*`.
+Secret key & callback token Xendit tetap hanya di backend DineFlow (VPS),
+**jangan** pernah masuk variabel `VITE_*`.
 
 ### Render scene dari layout
 

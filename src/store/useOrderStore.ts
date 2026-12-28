@@ -4,29 +4,37 @@ import { isOrderSessionExpired } from '../lib/orderSession'
 
 /**
  * Store untuk mode interaksi self‑order / staff map.
- * Menyimpan informasi yang berasal dari URL QR (nomor meja & token),
- * mode tampilan yang aktif, dan keranjang pesanan sementara.
+ * Menyimpan informasi yang berasal dari URL QR (meja 3D & token DineFlow),
+ * data meja DineFlow yang sudah di-resolve, mode aktif, dan keranjang.
  *
- * Checkout masih berupa demo lokal. Integrasi DineFlow/Xendit nanti
- * memakai data yang sama lewat `createOrder` di `src/lib/orderApi.ts`.
+ * Checkout lewat `createOrder` di `src/lib/orderApi.ts` memakai alur
+ * DineFlow (POST /orders + /checkout) dengan pembayaran QRIS.
  */
 export type InteractionMode = 'visitor' | 'selfOrder' | 'staffMap'
 
-/** Jumlah per menuId; item dengan qty 0 tidak disimpan. */
+/** Kunci `cartKey(menuItemId, variantId)` -> jumlah porsi; qty 0 dihapus. */
 export type Cart = Record<string, number>
 
 interface OrderState {
   mode: InteractionMode
+  /** ID meja di scene 3D, mis. `table_03`. */
   tableId: string | null
+  /** Token QR meja DineFlow (`tables.qr_code`). */
   tableToken: string | null
+  /** `tables.id` numerik dari DineFlow hasil resolusi token. */
+  dineflowTableId: number | null
+  /** Nomor meja DineFlow, mis. `T1`. */
+  dineflowTableNumber: string | null
   /** Waktu scan QR terakhir; dipakai untuk masa berlaku sesi. */
   sessionAt: number | null
   cart: Cart
-  /** Catatan opsional untuk dapur/barista. */
+  /** Catatan opsional untuk dapur/barista (dikirim ke semua item). */
   note: string
   /** Set mode dan data QR (jika ada) */
   setMode: (mode: InteractionMode) => void
   setTableInfo: (tableId: string | null, token: string | null) => void
+  /** Simpan hasil resolusi token QR ke meja DineFlow. */
+  setDineflowTable: (id: number | null, number: string | null) => void
   /** Kosongkan sesi QR jika sudah lewat masa berlaku. */
   expireSession: (now?: number) => void
   setNote: (note: string) => void
@@ -45,6 +53,8 @@ export const useOrderStore = create<OrderState>()(
       mode: 'visitor',
       tableId: null,
       tableToken: null,
+      dineflowTableId: null,
+      dineflowTableNumber: null,
       sessionAt: null,
       cart: {},
       note: '',
@@ -53,16 +63,22 @@ export const useOrderStore = create<OrderState>()(
         set((state) => ({
           tableId,
           tableToken: token,
+          dineflowTableId: state.tableToken === token ? state.dineflowTableId : null,
+          dineflowTableNumber: state.tableToken === token ? state.dineflowTableNumber : null,
           sessionAt: tableId ? Date.now() : null,
           // Pindah meja = keranjang lama tidak berlaku lagi.
           ...(state.tableId !== tableId ? { cart: {}, note: '' } : {}),
         })),
+      setDineflowTable: (id, number) =>
+        set({ dineflowTableId: id, dineflowTableNumber: number }),
       expireSession: (now = Date.now()) => {
         if (!isOrderSessionExpired(get().sessionAt, now)) return
         set({
           mode: 'visitor',
           tableId: null,
           tableToken: null,
+          dineflowTableId: null,
+          dineflowTableNumber: null,
           sessionAt: null,
           cart: {},
           note: '',
@@ -96,6 +112,8 @@ export const useOrderStore = create<OrderState>()(
         mode: state.mode,
         tableId: state.tableId,
         tableToken: state.tableToken,
+        dineflowTableId: state.dineflowTableId,
+        dineflowTableNumber: state.dineflowTableNumber,
         sessionAt: state.sessionAt,
         cart: state.cart,
         note: state.note,
