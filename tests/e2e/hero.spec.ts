@@ -31,9 +31,9 @@ test('QR meja membuka panel pesanan dan keranjang demo', async ({ page }) => {
   await expect(panel).toBeVisible()
   await expect(panel.getByText(/meja dari tautan qr/i)).toBeVisible()
 
-  await panel.getByRole('button', { name: /tambah senja latte/i }).click()
-  await expect(panel.getByRole('button', { name: /kurangi senja latte/i })).toBeVisible()
-  await expect(panel.getByText(/32\.000/).first()).toBeVisible()
+  await panel.getByRole('button', { name: /tambah es teh manis/i }).click()
+  await expect(panel.getByRole('button', { name: /kurangi es teh manis/i })).toBeVisible()
+  await expect(panel.getByText(/5\.000/).first()).toBeVisible()
 
   await panel.getByRole('button', { name: /lanjut ke pembayaran/i }).click()
   await expect(
@@ -70,7 +70,7 @@ test('sesi QR kedaluwarsa tidak membuka panel pesanan', async ({ page }) => {
           tableId: 'table_03',
           tableToken: 'demo',
           sessionAt: 1,
-          cart: { 'senja-latte': 1 },
+          cart: { '8': 1 },
           note: '',
         },
         version: 0,
