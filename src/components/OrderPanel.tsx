@@ -82,12 +82,18 @@ export function OrderPanel() {
     }
   }, [checkout, result?.reference, hiddenByCamera, statusTick])
 
-  if (orderMode !== 'selfOrder' || !tableId || !tableToken || hiddenByCamera) {
+  if (
+    orderMode !== 'selfOrder' ||
+    !tableToken ||
+    (!tableId && !dineflowTableNumber) ||
+    hiddenByCamera
+  ) {
     return null
   }
 
-  const tableNumber = tableId.slice(-2)
-  const tableLabel = dineflowTableNumber ?? `Meja ${tableNumber}`
+  const tableNumber =
+    tableId?.slice(-2) ?? dineflowTableNumber?.replace(/\D/g, '').padStart(2, '0') ?? ''
+  const tableLabel = dineflowTableNumber ?? (tableNumber ? `Meja ${tableNumber}` : 'Meja')
   const { count, subtotal } = cartTotals(cart, menu)
   const live = isLiveCheckout()
   const tableReady = !live || dineflowTableId !== null

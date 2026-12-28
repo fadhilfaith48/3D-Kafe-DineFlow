@@ -99,15 +99,17 @@ point light, dan label **“Meja 03 · QR aktif”** di atas meja tersebut.
 
 ### Pesanan mandiri
 
-Format QR meja:
+Format QR meja (cukup token saja, tanpa mapping angka):
 
 ```text
-https://3-d-kafe-dine-flow.vercel.app/?table=03&token=<qr_code_dineflow>
+https://3-d-kafe-dine-flow.vercel.app/?token=<qr_code_dineflow>
 ```
 
-- `table=03` (juga `3`, `table_3`, `table_03`) → meja 3D yang ditandai cincin cahaya.
 - `token=...` → `tables.qr_code` DineFlow, di-resolve lewat `GET /api/tables/{token}`
-  untuk mendapat `tables.id` numerik.
+  untuk mendapat `tables.id` numerik dan nomor meja (`T1` → `table_01`,
+  otomatis menyorot meja di scene 3D).
+- Opsional `table=03` (juga `3`, `table_3`, `table_03`) bisa dipakai untuk
+  menimpa meja 3D yang disorot bila diperlukan.
 
 Menambahkan `&token=...` membuka panel pesanan mandiri:
 

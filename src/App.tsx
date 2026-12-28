@@ -11,7 +11,7 @@ import { OrderPanel } from './components/OrderPanel'
 import { SceneBoundary } from './components/SceneBoundary'
 import { WalkTouchControls } from './components/WalkTouchControls'
 import { SCROLL } from './config/scene'
-import { tableFromQuery } from './data/sceneLayout'
+import { tableFromQuery, tableIdFromDineflowNumber } from './data/sceneLayout'
 import { fetchMenuItems, isLiveCheckout, resolveTableByToken } from './lib/orderApi'
 import { useHeroVisibility } from './hooks/useHeroVisibility'
 import { usePerformanceTier } from './hooks/usePerformanceTier'
@@ -25,7 +25,8 @@ import { useOrderStore } from './store/useOrderStore'
 const HeroScene3D = lazy(() => import('./three/hero/HeroScene3D'))
 
 export default function App() {
-  // QR meja: ?table=03&token=<qr_code_dineflow>
+  // QR meja: ?table=03&token=<qr_code> atau cukup ?token=<qr_code>
+  // Tanpa `table`, nomor meja 3D diambil dari data DineFlow (mis. T1 -> table_01).
   const setMode = useOrderStore((s) => s.setMode)
   const setTableInfo = useOrderStore((s) => s.setTableInfo)
   const setDineflowTable = useOrderStore((s) => s.setDineflowTable)
@@ -34,13 +35,41 @@ export default function App() {
     const params = new URLSearchParams(window.location.search)
     const table = tableFromQuery(params.get('table'))
     const token = params.get('token')
-    if (!table) return
-    setTableInfo(table, token)
-    if (!token) return
-    setMode('selfOrder')
+    if (!table && !token) return
+
+    if (table) {
+      setTableInfo(table, token)
+      if (!token) return
+      setMode('selfOrder')
+    } else if (token) {
+      // Mode demo: tidak ada API untuk resolusi, pakai meja 3D pertama.
+      if (!isLiveCheckout()) {
+        setTableInfo('table_01', token)
+        setDineflowTable(1, 'T1')
+        setMode('selfOrder')
+        return
+      }
+      setTableInfo(null, token)
+      let active = true
+      void resolveTableByToken(token)
+        .then((resolved) => {
+          if (!active) return
+          setDineflowTable(resolved.id, resolved.number)
+          setTableInfo(tableIdFromDineflowNumber(resolved.number), token)
+          setMode('selfOrder')
+        })
+        .catch(() => {
+          if (!active) return
+          setDineflowTable(null, null)
+          setMode('selfOrder')
+        })
+      return () => {
+        active = false
+      }
+    }
 
     // Token QR DineFlow di-resolve sekali untuk mendapat `tables.id` numerik.
-    if (!isLiveCheckout()) return
+    if (!isLiveCheckout() || !token) return
     let active = true
     void resolveTableByToken(token)
       .then((resolved) => {

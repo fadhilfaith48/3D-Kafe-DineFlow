@@ -251,6 +251,21 @@ export function tableFromQuery(
   return normalizeTableQuery(raw, layout)
 }
 
+/**
+ * Ubah nomor meja DineFlow (mis. `T1`, `1`, `table_03`) jadi ID meja 3D.
+ * Dipakai QR dengan token saja (`?token=...`) agar tidak perlu mapping manual.
+ */
+export function tableIdFromDineflowNumber(
+  raw: string | null | undefined,
+  layout: SceneLayout = CAFE_LAYOUT,
+): string | null {
+  if (!raw) return null
+  const match = /^(?:t(?:able)?)?[\s_-]*0*(\d{1,2})$/i.exec(raw.trim())
+  if (!match) return null
+  const id = `table_${match[1].padStart(2, '0')}`
+  return getTableById(id, layout) ? id : null
+}
+
 function validateLighting(layout: SceneLayout, errors: string[], warnings: string[]) {
   const { lighting } = layout
   if (!['enabled', 'disabled'].includes(lighting.day)) {
