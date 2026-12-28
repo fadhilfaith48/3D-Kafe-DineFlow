@@ -10,6 +10,7 @@ import {
   getTableChairs,
   objectsInAisle,
   tableFromQuery,
+  tableIdFromDineflowNumber,
   validateLayout,
 } from '../../src/data/sceneLayout'
 
@@ -140,6 +141,25 @@ describe('QR meja', () => {
     'query tidak valid %s → null',
     (query) => {
       expect(tableFromQuery(query)).toBeNull()
+    },
+  )
+})
+
+describe('pemetaan nomor meja DineFlow ke meja 3D', () => {
+  it.each([
+    ['T1', 'table_01'],
+    ['T3', 'table_03'],
+    ['T09', 'table_09'],
+    ['1', 'table_01'],
+    ['table_03', 'table_03'],
+  ])('nomor %s → %s', (raw, expected) => {
+    expect(tableIdFromDineflowNumber(raw)).toBe(expected)
+  })
+
+  it.each(['T0', 'T10', 'abc', '', null, undefined])(
+    'nomor di luar katalog %s → null',
+    (raw) => {
+      expect(tableIdFromDineflowNumber(raw)).toBeNull()
     },
   )
 })

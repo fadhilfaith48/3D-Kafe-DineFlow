@@ -41,6 +41,16 @@ test('QR meja membuka panel pesanan dan keranjang demo', async ({ page }) => {
   ).toBeVisible({ timeout: 5_000 })
 })
 
+test('QR dengan token saja membuka meja 3D secara otomatis', async ({ page }) => {
+  await page.goto('/?token=demo')
+
+  const panel = page.getByRole('region', { name: /pesanan meja 01/i })
+  await expect(panel).toBeVisible()
+  await expect(panel.getByText('T1', { exact: true })).toBeVisible()
+  await panel.getByRole('button', { name: /tambah es teh manis/i }).click()
+  await expect(panel.getByRole('button', { name: /kurangi es teh manis/i })).toBeVisible()
+})
+
 test('panel pesanan menyingkir saat walk atau kartu info terbuka', async ({ page }) => {
   await page.goto('/?table=03&token=demo')
   const panel = page.getByRole('region', { name: /pesanan meja 03/i })
