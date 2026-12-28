@@ -72,6 +72,8 @@ export const useOrderStore = create<OrderState>()(
       setDineflowTable: (id, number) =>
         set({ dineflowTableId: id, dineflowTableNumber: number }),
       expireSession: (now = Date.now()) => {
+        // Belum ada sesi (mis. sedang menunggu resolusi token QR) → jangan hapus token.
+        if (get().sessionAt === null) return
         if (!isOrderSessionExpired(get().sessionAt, now)) return
         set({
           mode: 'visitor',

@@ -54,8 +54,8 @@ export default function App() {
       void resolveTableByToken(token)
         .then((resolved) => {
           if (!active) return
-          setDineflowTable(resolved.id, resolved.number)
           setTableInfo(tableIdFromDineflowNumber(resolved.number), token)
+          setDineflowTable(resolved.id, resolved.number)
           setMode('selfOrder')
         })
         .catch(() => {
