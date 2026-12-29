@@ -51,6 +51,26 @@ test('QR dengan token saja membuka meja 3D secara otomatis', async ({ page }) =>
   await expect(panel.getByRole('button', { name: /kurangi es teh manis/i })).toBeVisible()
 })
 
+test('semua meja 3D punya label pesan yang bisa diklik', async ({ page }) => {
+  await page.goto('/?token=demo')
+  const panel = page.getByRole('region', { name: /pesanan meja 01/i })
+  await expect(panel).toBeVisible()
+
+  // Sepuluh label meja tampil sekaligus; T1 aktif, sisanya penanda meja lain.
+  // Adegan 3D dipasang setelah idle + memuat GLB, jadi tunggu sampai label muncul.
+  await expect(page.getByRole('button', { name: /Pesan di T/ })).toHaveCount(10, {
+    timeout: 30_000,
+  })
+  await expect(page.getByText('T1 · Pesan di sini')).toBeVisible()
+
+  // Klik label T10 → panel pesanan pindah ke meja 10.
+  const t10 = page.getByRole('button', { name: 'Pesan di T10' })
+  await t10.scrollIntoViewIfNeeded()
+  await t10.click()
+  await expect(page.getByRole('region', { name: /pesanan meja 10/i })).toBeVisible()
+  await expect(page.getByText('T10 · Pesan di sini')).toBeVisible()
+})
+
 test('panel pesanan menyingkir saat walk atau kartu info terbuka', async ({ page }) => {
   await page.goto('/?table=03&token=demo')
   const panel = page.getByRole('region', { name: /pesanan meja 03/i })

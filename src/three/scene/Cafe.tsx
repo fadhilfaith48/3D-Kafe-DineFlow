@@ -9,6 +9,7 @@ import {
   tableFromQuery,
   type SceneObject,
 } from '../../data/sceneLayout'
+import { tokenEntryForTable } from '../../data/tokens'
 import { useHeroStore } from '../../store/useHeroStore'
 import { useOrderStore } from '../../store/useOrderStore'
 import { useSceneStore } from '../../store/useSceneStore'
@@ -158,25 +159,75 @@ function PendantLights() {
   )
 }
 
-/** Cincin cahaya + label pada meja yang dipindai lewat QR. */
-function TableGlow() {
-  const rawTable = useOrderStore((state) => state.tableId)
-  const tableToken = useOrderStore((state) => state.tableToken)
+/** Seluruh meja di layout — semua mendapat label di adegan 3D. */
+const TABLES = CAFE_LAYOUT.objects.filter((object) => object.type === 'table')
+
+/**
+ * Label satu meja di adegan 3D.
+ *
+ * Tanpa token QR, label hanya penanda (`T1 · QR aktif`). Saat halaman dibuka
+ * lewat QR/`?token=`, SEMUA meja menjadi tombol (`T2 · Pesan`) yang langsung
+ * membuka panel pesanan meja itu; meja yang di-scan tampil paling terang
+ * (`T1 · Pesan di sini`).
+ */
+function TableMarker({ table, active }: { table: SceneObject; active: boolean }) {
   const dineflowTableNumber = useOrderStore((state) => state.dineflowTableNumber)
+  const setTableInfo = useOrderStore((state) => state.setTableInfo)
+  const setDineflowTable = useOrderStore((state) => state.setDineflowTable)
   const setMode = useOrderStore((state) => state.setMode)
   const openOrderPanel = useOrderStore((state) => state.openOrderPanel)
   const heroMode = useHeroStore((state) => state.mode)
   const exitFocus = useHeroStore((state) => state.exitFocus)
   const exitWalk = useHeroStore((state) => state.exitWalk)
 
-  const tableId = useMemo(() => tableFromQuery(rawTable), [rawTable])
-  const table = tableId ? getTableById(tableId) : undefined
+  const entry = tokenEntryForTable(table.id)
+  const number = active ? dineflowTableNumber ?? entry?.number : entry?.number
+  const label = number ?? `Meja ${table.id.slice(-2)}`
+  const [x, , z] = table.position
+
+  const openOrder = () => {
+    if (!entry) return
+    // Panel disembunyikan saat walk/focus; keluar dulu agar panel langsung terlihat.
+    if (heroMode === 'walk') exitWalk()
+    else if (heroMode === 'focus') exitFocus()
+    // Ganti meja = ganti token & data DineFlow; keranjang lama dikosongkan store.
+    setTableInfo(table.id, entry.token)
+    setDineflowTable(entry.id, entry.number)
+    setMode('selfOrder')
+    openOrderPanel()
+  }
+
+  return (
+    <Html position={[x, 1.65, z]} center distanceFactor={11} zIndexRange={[15, 0]}>
+      {entry ? (
+        <button
+          type="button"
+          onClick={openOrder}
+          aria-label={`Pesan di ${label}`}
+          className={`pointer-events-auto whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[11px] font-semibold shadow-lg transition focus-visible:outline-offset-2 ${
+            active
+              ? 'border-lamp/60 bg-[#14100c]/92 text-[#FFD9A8] hover:border-lamp hover:bg-[#1f1711]'
+              : 'border-cream/30 bg-[#14100c]/80 text-[#FFD9A8]/85 hover:border-lamp/60 hover:text-[#FFD9A8]'
+          }`}
+        >
+          {label} · {active ? 'Pesan di sini' : 'Pesan'}
+        </button>
+      ) : (
+        <div className="pointer-events-none whitespace-nowrap rounded-full border border-lamp/60 bg-[#14100c]/90 px-3 py-1 text-[11px] font-semibold text-[#FFD9A8] shadow-lg">
+          {label} · QR aktif
+        </div>
+      )}
+    </Html>
+  )
+}
+
+/** Cincin & berkas cahaya berdenyut pada meja hasil scan QR. */
+function ActiveGlow({ table }: { table: SceneObject }) {
   const ring = useRef<THREE.Mesh>(null)
   const beam = useRef<THREE.Mesh>(null)
   const light = useRef<THREE.PointLight>(null)
 
   useFrame((state) => {
-    if (!table) return
     const pulse = 0.65 + Math.sin(state.clock.elapsedTime * 2.2) * 0.2
     const ringMaterial = ring.current?.material as THREE.MeshBasicMaterial | undefined
     if (ringMaterial) ringMaterial.opacity = pulse
@@ -185,21 +236,9 @@ function TableGlow() {
     if (light.current) light.current.intensity = 1.6 + pulse * 1.8
   })
 
-  if (!table) return null
   const [x, , z] = table.position
-  const label = dineflowTableNumber ?? `Meja ${table.id.slice(-2)}`
   // Permukaan meja hasil generator berada di y = 0,75.
   const tabletop = 0.765
-
-  const canOrder = Boolean(tableToken)
-  const openOrder = () => {
-    if (!canOrder) return
-    // Panel disembunyikan saat walk/focus; keluar dulu agar panel langsung terlihat.
-    if (heroMode === 'walk') exitWalk()
-    else if (heroMode === 'focus') exitFocus()
-    setMode('selfOrder')
-    openOrderPanel()
-  }
 
   return (
     <group>
@@ -248,23 +287,23 @@ function TableGlow() {
         decay={2}
         color="#FFB066"
       />
-      <Html position={[x, 1.65, z]} center distanceFactor={11} zIndexRange={[15, 0]}>
-        {canOrder ? (
-          <button
-            type="button"
-            onClick={openOrder}
-            aria-label={`Pesan di ${label}`}
-            className="pointer-events-auto whitespace-nowrap rounded-full border border-lamp/60 bg-[#14100c]/92 px-3.5 py-1.5 text-[11px] font-semibold text-[#FFD9A8] shadow-lg transition hover:border-lamp hover:bg-[#1f1711] focus-visible:outline-offset-2"
-          >
-            {label} · Pesan di sini
-          </button>
-        ) : (
-          <div className="pointer-events-none whitespace-nowrap rounded-full border border-lamp/60 bg-[#14100c]/90 px-3 py-1 text-[11px] font-semibold text-[#FFD9A8] shadow-lg">
-            {label} · QR aktif
-          </div>
-        )}
-      </Html>
     </group>
+  )
+}
+
+/** Label semua meja + sorotan cahaya pada meja yang dipindai lewat QR. */
+function TableGlow() {
+  const rawTable = useOrderStore((state) => state.tableId)
+  const tableId = useMemo(() => tableFromQuery(rawTable), [rawTable])
+  const activeTable = tableId ? getTableById(tableId) : undefined
+
+  return (
+    <>
+      {TABLES.map((table) => (
+        <TableMarker key={table.id} table={table} active={table.id === tableId} />
+      ))}
+      {activeTable ? <ActiveGlow table={activeTable} /> : null}
+    </>
   )
 }
 

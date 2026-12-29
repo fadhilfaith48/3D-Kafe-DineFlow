@@ -97,6 +97,13 @@ QR di meja memakai `?table=03` (juga menerima `3`, `table_3`, `table_03`).
 tidak ada. Saat parameter itu ada, scene menampilkan cincin cahaya berdenyut,
 point light, dan label **“Meja 03 · QR aktif”** di atas meja tersebut.
 
+Label meja tampil untuk **semua 10 meja** sekaligus. Tanpa token, labelnya
+hanya penanda (`T3 · QR aktif`). Saat halaman dibuka lewat QR/`?token=`,
+semua label jadi tombol (`T2 · Pesan`) yang langsung membuka panel pesanan
+meja itu; meja yang di-scan tetap paling terang (`T1 · Pesan di sini`).
+Token per meja untuk label ini dipasang di `src/data/tokens.ts` (API DineFlow
+menyembunyikan `qrCode` dari pengunjung), jadi ganti token cukup di satu file.
+
 ### Pesanan mandiri
 
 Format QR meja (cukup token saja, tanpa mapping angka):
