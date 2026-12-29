@@ -114,9 +114,13 @@ export function HeroOverlay() {
         <div className="w-full px-6 pb-32 sm:px-10 sm:pb-36 lg:max-w-[36rem] lg:px-16 lg:pb-0">
           <p
             data-reveal
-            className="pointer-events-auto mb-4 inline-flex max-w-full items-center gap-2 rounded-full border border-cream/25 bg-ink/70 px-3 py-1 text-[11px] font-semibold tracking-[0.2em] text-cream uppercase"
+            className="pointer-events-auto mb-4 inline-flex max-w-full items-center gap-2 rounded-full border border-cream/25 bg-ink/70 py-1 pr-3 pl-1.5 text-[11px] font-semibold tracking-[0.2em] text-cream uppercase"
           >
-            <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-lamp" aria-hidden="true" />
+            <img
+              src="/logo.png"
+              alt="Logo DineFlow Resto"
+              className="h-5 w-5 shrink-0 rounded-full object-contain"
+            />
             <span className="truncate">DineFlow Resto</span>
             <span className="hidden truncate sm:inline">· Buka tiap hari 08.00–22.00</span>
           </p>
