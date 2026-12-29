@@ -151,7 +151,10 @@ Alur self-order:
    ```
 4. `POST /api/orders/{id}/checkout` → balas `qrContent` (QRIS Xendit), dirender
    di panel dengan `QRCodeSVG`; **total final dihitung ulang server** (termasuk PPN).
-5. `GET /api/payments/{reference}/status` → polling status pembayaran.
+5. `GET /api/order-status/{orderNumber}` → polling status pesanan (mencakup
+   pembayaran QRIS **dan** tunai/bayar muka dari kasir); fallback ke
+   `GET /api/payments/{reference}/status`. Setelah lunas, panel menampilkan
+   nota pesanan (daftar item, total, metode bayar) dari respons DineFlow.
 
 Secret key & callback token Xendit tetap hanya di backend DineFlow (VPS),
 **jangan** pernah masuk variabel `VITE_*`.

@@ -4,6 +4,7 @@ import {
   dineflowApiUrl,
   deviceId,
   fetchMenuItems,
+  fetchOrderStatus,
   fetchPaymentStatus,
   idempotencyKey,
   isLiveCheckout,
@@ -148,6 +149,65 @@ describe('checkout DineFlow', () => {
     )
 
     expect(await fetchPaymentStatus('qr_manual')).toBe('paid')
+  })
+
+  it('mendeteksi lunas tunai/bayar muka dari status pesanan DineFlow', async () => {
+    vi.stubEnv('VITE_DINEFLOW_API_URL', 'https://dineflow.duckdns.org/api')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        expect(String(input)).toBe('https://dineflow.duckdns.org/api/order-status/ORD-0200')
+        return new Response(
+          JSON.stringify({
+            data: {
+              id: 200,
+              orderNumber: 'ORD-0200',
+              status: 'dibayar',
+              total: 12000,
+              items: [{ name: 'Mie Ayam', quantity: 2, price: 16000, variantName: 'Original' }],
+              payment: { method: 'tunai', status: 'paid', paidVia: 'tunai' },
+            },
+          }),
+          { status: 200 },
+        )
+      }),
+    )
+
+    const status = await fetchOrderStatus('ORD-0200')
+    expect(status).toMatchObject({
+      status: 'paid',
+      orderNumber: 'ORD-0200',
+      orderStatus: 'dibayar',
+      paymentMethod: 'tunai',
+      total: 12000,
+      items: [{ name: 'Mie Ayam', quantity: 2, price: 16000, variantName: 'Original' }],
+    })
+  })
+
+  it('mendeteksi pesanan dibatalkan dari kasir', async () => {
+    vi.stubEnv('VITE_DINEFLOW_API_URL', 'https://dineflow.duckdns.org/api')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            data: {
+              orderNumber: 'ORD-0126',
+              status: 'dibatalkan',
+              voidReason: 'Salah input pesanan',
+              items: [],
+              payment: { method: 'qris', status: 'cancelled' },
+            },
+          }),
+          { status: 200 },
+        ),
+      ),
+    )
+
+    expect(await fetchOrderStatus('ORD-0126')).toMatchObject({
+      status: 'failed',
+      voidReason: 'Salah input pesanan',
+    })
   })
 
   it('membuat ID perangkat & idempotensi yang valid untuk throttle DineFlow', () => {

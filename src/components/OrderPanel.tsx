@@ -5,9 +5,11 @@ import { cartKey, defaultVariant, formatRupiah, unitPrice } from '../data/menu'
 import { cartTotals } from '../lib/cart'
 import {
   createOrder,
+  fetchOrderStatus,
   fetchPaymentStatus,
   isLiveCheckout,
   type OrderResult,
+  type OrderStatusResult,
 } from '../lib/orderApi'
 import { useHeroStore } from '../store/useHeroStore'
 import { useMenuStore } from '../store/useMenuStore'
@@ -51,6 +53,7 @@ export function OrderPanel() {
   const [variants, setVariants] = useState<Record<number, number>>({})
   const [checkout, setCheckout] = useState<CheckoutState>('idle')
   const [result, setResult] = useState<OrderResult | null>(null)
+  const [orderStatus, setOrderStatus] = useState<OrderStatusResult | null>(null)
   const [error, setError] = useState('')
   const [statusTick, setStatusTick] = useState(0)
 
@@ -58,22 +61,31 @@ export function OrderPanel() {
   // pesanan menutupi joystick atau kartu tersebut.
   const hiddenByCamera = heroMode === 'walk' || heroMode === 'focus' || infoOpen
 
-  // Polling status pembayaran ke DineFlow selama halaman QR tampil.
-  // Cek langsung saat mount/tombol "Cek status", lalu ulang tiap 4 detik.
+  // Polling status pesanan ke DineFlow selama halaman QR tampil.
+  // Memakai /order-status/{orderNumber} agar pembayaran tunai/"bayar muka" dari
+  // kasir juga terdeteksi; fallback ke status QR bila endpoint itu gagal.
   useEffect(() => {
-    if (checkout !== 'qr' || !result?.reference || hiddenByCamera) return
+    if (checkout !== 'qr' || !result || hiddenByCamera) return
+    const orderNumber = result.orderNumber
     const reference = result.reference
     let active = true
+    const applyStatus = (status: OrderStatusResult['status']) => {
+      if (!active) return
+      if (status === 'paid') setCheckout('paid')
+      else if (status === 'expired') setCheckout('expired')
+      else if (status === 'failed') setCheckout('failed')
+    }
     const poll = () => {
-      void fetchPaymentStatus(reference)
+      void fetchOrderStatus(orderNumber)
         .then((status) => {
           if (!active) return
-          if (status === 'paid') setCheckout('paid')
-          else if (status === 'expired') setCheckout('expired')
-          else if (status === 'failed') setCheckout('failed')
+          setOrderStatus(status)
+          applyStatus(status.status)
         })
         .catch(() => {
-          // Jaringan sesaat gagal; polling berikutnya tetap dicoba.
+          if (reference) {
+            void fetchPaymentStatus(reference).then(applyStatus).catch(() => {})
+          }
         })
     }
     poll()
@@ -82,7 +94,15 @@ export function OrderPanel() {
       active = false
       window.clearInterval(timer)
     }
-  }, [checkout, result?.reference, hiddenByCamera, statusTick])
+  }, [checkout, result, hiddenByCamera, statusTick])
+
+  const paymentMethodLabel = (method?: string) => {
+    const value = (method ?? '').toLowerCase()
+    if (value.includes('tunai') || value.includes('cash')) return 'Tunai'
+    if (value.includes('qris')) return 'QRIS'
+    if (value.includes('transfer')) return 'Transfer'
+    return method || 'DineFlow'
+  }
 
   if (
     orderMode !== 'selfOrder' ||
@@ -124,6 +144,7 @@ export function OrderPanel() {
         note,
       })
       setResult(order)
+      setOrderStatus(null)
       clearCart()
       setCheckout(order.mode === 'demo' ? 'done' : 'qr')
     } catch (cause) {
@@ -139,6 +160,7 @@ export function OrderPanel() {
   const reset = () => {
     setCheckout('idle')
     setResult(null)
+    setOrderStatus(null)
     setError('')
   }
 
@@ -258,24 +280,85 @@ export function OrderPanel() {
                 Cek status
               </button>
             </>
+          ) : checkout === 'paid' ? (
+            <div className="text-left">
+              <div className="text-center">
+                <div
+                  aria-hidden="true"
+                  className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-lamp/50 bg-lamp/15 text-2xl"
+                >
+                  <Check className="h-7 w-7 text-lamp" aria-hidden="true" />
+                </div>
+                <h3 className="mt-4 font-display text-lg font-semibold text-cream">
+                  Pembayaran diterima
+                </h3>
+              </div>
+
+              <div className="mt-4 rounded-xl border border-cream/12 bg-ink/55 px-4 py-3">
+                <div className="flex justify-between gap-3 text-[11px] text-cream/55">
+                  <span>No. pesanan</span>
+                  <span className="font-semibold text-cream">
+                    {orderStatus?.orderNumber ?? result?.orderNumber}
+                  </span>
+                </div>
+                <div className="mt-1 flex justify-between gap-3 text-[11px] text-cream/55">
+                  <span>Meja</span>
+                  <span className="font-semibold text-cream">{tableLabel}</span>
+                </div>
+                <div className="mt-1 flex justify-between gap-3 text-[11px] text-cream/55">
+                  <span>Status</span>
+                  <span className="font-semibold text-lamp">
+                    Lunas · {paymentMethodLabel(orderStatus?.paymentMethod)}
+                  </span>
+                </div>
+
+                <ul className="mt-3 space-y-2 border-t border-cream/12 pt-3">
+                  {orderStatus?.items.map((item, index) => (
+                    <li key={`${item.name}-${index}`} className="text-xs">
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="text-cream/85">
+                          {item.quantity}× {item.name}
+                          {item.variantName ? (
+                            <span className="text-cream/50"> ({item.variantName})</span>
+                          ) : null}
+                        </span>
+                        <span className="shrink-0 text-cream/70">
+                          {formatRupiah(item.price * item.quantity)}
+                        </span>
+                      </div>
+                      {item.note ? (
+                        <p className="mt-0.5 text-[10px] text-cream/45">Catatan: {item.note}</p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-3 flex items-baseline justify-between border-t border-cream/12 pt-3">
+                  <span className="text-xs text-cream/60">Total</span>
+                  <span className="font-display text-lg font-semibold text-lamp">
+                    {formatRupiah(orderStatus?.total ?? result?.total ?? 0)}
+                  </span>
+                </div>
+              </div>
+
+              <p className="mt-3 text-center text-[11px] leading-relaxed text-cream/55">
+                Pesanan sudah masuk dapur. Selamat menikmati!
+              </p>
+            </div>
           ) : (
             <>
               <div
                 aria-hidden="true"
-                className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-lamp/50 bg-lamp/15 text-2xl"
+                className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-red-400/40 bg-red-500/10 text-2xl"
               >
-                <Check className="h-7 w-7 text-lamp" aria-hidden="true" />
+                <X className="h-7 w-7 text-red-300" aria-hidden="true" />
               </div>
               <h3 className="mt-4 font-display text-lg font-semibold text-cream">
-                {checkout === 'paid'
-                  ? 'Pembayaran diterima'
-                  : checkout === 'expired'
-                    ? 'Kode QRIS kedaluwarsa'
-                    : 'Pembayaran gagal'}
+                {checkout === 'expired' ? 'Kode QRIS kedaluwarsa' : 'Pesanan dibatalkan'}
               </h3>
               <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-cream/70">
-                {checkout === 'paid'
-                  ? `Pesanan ${result?.orderNumber} sudah masuk dapur. Selamat menikmati!`
+                {orderStatus?.voidReason
+                  ? `Alasan: ${orderStatus.voidReason}. Silakan buat pesanan baru.`
                   : 'Silakan buat pesanan baru untuk mendapat kode QRIS terbaru.'}
               </p>
             </>

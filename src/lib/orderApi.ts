@@ -201,6 +201,28 @@ export async function createOrder(input: CreateOrderInput): Promise<OrderResult>
   }
 }
 
+export interface OrderStatusItem {
+  name: string
+  quantity: number
+  price: number
+  variantName?: string | null
+  note?: string | null
+}
+
+export interface OrderStatusResult {
+  status: PaymentStatus
+  orderNumber: string
+  /** Status mentah pesanan DineFlow, mis. `dibayar`, `menunggu`, `dibatalkan`. */
+  orderStatus: string
+  /** Metode pembayaran dari DineFlow, mis. `qris`, `tunai`. */
+  paymentMethod?: string
+  /** Total final dari server (sudah termasuk pajak). */
+  total?: number
+  items: OrderStatusItem[]
+  /** Alasan pembatalan/void bila ada. */
+  voidReason?: string | null
+}
+
 function normalizePaymentStatus(rawValue: unknown): PaymentStatus {
   const raw = String(rawValue ?? 'pending').trim().toLowerCase()
   if (
@@ -217,12 +239,13 @@ function normalizePaymentStatus(rawValue: unknown): PaymentStatus {
       'dibayar',
       'berhasil',
       'sukses',
+      'selesai',
     ].includes(raw)
   ) {
     return 'paid'
   }
   if (['expired', 'kadaluarsa', 'expire'].includes(raw)) return 'expired'
-  if (['failed', 'gagal', 'cancelled', 'canceled', 'dibatalkan', 'void'].includes(raw)) {
+  if (['failed', 'gagal', 'cancelled', 'canceled', 'dibatalkan', 'void', 'batal'].includes(raw)) {
     return 'failed'
   }
   return 'pending'
@@ -256,4 +279,62 @@ export async function fetchPaymentStatus(reference: string): Promise<PaymentStat
   }
 
   return normalizePaymentStatus(candidates.find((value) => value != null) ?? 'pending')
+}
+
+/**
+ * Cek status pesanan DineFlow (`GET /api/order-status/{orderNumber}`).
+ *
+ * Endpoint ini membaca status order MAUPUN pembayarannya, sehingga pembayaran
+ * tunai / "bayar muka" dari kasir juga terdeteksi (bukan hanya QRIS).
+ */
+export async function fetchOrderStatus(orderNumber: string): Promise<OrderStatusResult> {
+  const json = await requestJson<Record<string, unknown>>(
+    `/order-status/${encodeURIComponent(orderNumber)}`,
+  )
+  const payment =
+    json.payment && typeof json.payment === 'object'
+      ? (json.payment as Record<string, unknown>)
+      : null
+
+  const orderStatus = String(json.status ?? 'menunggu')
+  const rawPaymentStatus = payment?.status ?? json.paymentStatus ?? json.payment_status
+  const orderState = normalizePaymentStatus(orderStatus)
+  const paymentState = normalizePaymentStatus(rawPaymentStatus)
+
+  // Status lunas dari pesanan ATAU pembayaran; pembatalan menang bila bukan lunas.
+  let status: PaymentStatus = 'pending'
+  if (orderState === 'paid' || paymentState === 'paid') status = 'paid'
+  else if (orderState === 'expired' || paymentState === 'expired') status = 'expired'
+  else if (orderState === 'failed' || paymentState === 'failed') status = 'failed'
+
+  const rawItems = Array.isArray(json.items) ? json.items : []
+  const items: OrderStatusItem[] = rawItems.flatMap((entry) => {
+    if (!entry || typeof entry !== 'object') return []
+    const item = entry as Record<string, unknown>
+    if (typeof item.name !== 'string') return []
+    return [
+      {
+        name: item.name,
+        quantity: typeof item.quantity === 'number' ? item.quantity : 1,
+        price: typeof item.price === 'number' ? item.price : 0,
+        variantName: typeof item.variantName === 'string' ? item.variantName : null,
+        note: typeof item.note === 'string' ? item.note : null,
+      },
+    ]
+  })
+
+  return {
+    status,
+    orderNumber: String(json.orderNumber ?? orderNumber),
+    orderStatus,
+    paymentMethod:
+      typeof payment?.method === 'string'
+        ? payment.method
+        : typeof payment?.paidVia === 'string'
+          ? payment.paidVia
+          : undefined,
+    total: typeof json.total === 'number' ? json.total : undefined,
+    items,
+    voidReason: typeof json.voidReason === 'string' ? json.voidReason : null,
+  }
 }
