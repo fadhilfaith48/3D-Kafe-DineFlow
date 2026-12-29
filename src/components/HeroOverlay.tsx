@@ -133,7 +133,7 @@ export function HeroOverlay() {
           <p data-reveal className="mt-5 max-w-xl text-sm leading-relaxed text-cream/85 sm:text-base">
             Masuk ke kafe kami sebelum datang: ruangan 20 × 12 meter terlihat sekaligus —
             Chef Bima mengaduk wajan di dapur terbuka, Rani menyeduh di balik bar marmer,
-            Dina menyambut di pintu, dan Andi mengantar pesanan ke sembilan meja.
+            Dina menyambut di pintu, dan Andi mengantar pesanan ke sepuluh meja.
           </p>
 
           <div data-reveal className="pointer-events-auto mt-8 flex flex-wrap items-center gap-3">

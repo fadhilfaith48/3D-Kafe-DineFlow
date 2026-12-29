@@ -47,8 +47,8 @@ Jangan mengedit JSON langsung; ubah generator lalu jalankan `npm run layout:sync
 
 - Ruang **20 × 12 m**, tinggi 4,2 m; x −10…+10, z −6…+6.
 - **Lorong utama 2 m** di z −1…+1, bebas furniture dari pintu timur ke bar.
-- **9 meja** 1,2 × 0,8 m: 5 di baris selatan (z = 2,75) dan 4 di baris utara (z = −2,55).
-- **38 kursi** high-back: 4 kursi untuk 7 meja, 5 kursi untuk `table_01` dan `table_09`.
+- **10 meja** 1,2 × 0,8 m: 5 di baris selatan (z = 2,75) dan 5 di baris utara (z = −2,55).
+- **42 kursi** high-back: 4 kursi untuk 8 meja, 5 kursi untuk `table_01` dan `table_09`.
 - **Bar 3 m** di dinding utara, dapur terbuka di barat, 4 jendela di selatan, pintu di timur.
 - **5 lampu gantung** dengan intensity 22 (mode malam), plus lightformer `rect` & `circle` yang bisa di-toggle.
 - **Siang**: ambient 0.85, cahaya jendela netral 5600 K (`sunColor`
@@ -167,7 +167,7 @@ Secret key & callback token Xendit tetap hanya di backend DineFlow (VPS),
 barat penuh, dinding selatan & timur dipotong rendah agar interior terlihat),
 lalu merender seluruh objek layout. `LayoutModel.tsx` memuat setiap GLB sekali
 dan menggabungkan objek dengan model sama menjadi satu `InstancedMesh` per
-primitive — 38 kursi tetap murah. Material GLB diberi nama (`oak`, `leather`,
+primitive — 42 kursi tetap murah. Material GLB diberi nama (`oak`, `leather`,
 `marble`, `brass`, `steel`, `plaster`, `ceramic`) lalu ditimpa tekstur WebP
 bersama di `cafeMaterials.ts`. Barista adalah satu-satunya model beranimasi
 (`Idle`).

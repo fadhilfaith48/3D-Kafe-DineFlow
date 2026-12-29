@@ -67,7 +67,7 @@ export function Fallback() {
           </h1>
 
           <p className="mt-5 max-w-xl text-sm leading-relaxed text-cream/85 sm:text-base">
-            Ruangan 20 × 12 meter dengan dapur terbuka, bar marmer, dan sembilan
+            Ruangan 20 × 12 meter dengan dapur terbuka, bar marmer, dan sepuluh
             meja kayu. Menu dan suasana tetap bisa dilihat meski perangkat ini
             tidak menjalankan adegan 3D.
           </p>

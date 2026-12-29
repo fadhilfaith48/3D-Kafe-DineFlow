@@ -23,7 +23,7 @@ const rad = {
   east: round(-Math.PI / 2),
 }
 
-/** 9 meja: 5 baris selatan (dekat jendela) + 4 baris utara. */
+/** 10 meja: 5 baris selatan (dekat jendela) + 5 baris utara. */
 const TABLES = [
   { id: 'table_01', x: -7.6, z: 2.75, chairs: 5, zone: 'dining_south' },
   { id: 'table_02', x: -4.0, z: 2.75, chairs: 4, zone: 'dining_south' },
@@ -34,6 +34,7 @@ const TABLES = [
   { id: 'table_07', x: -1.0, z: -2.55, chairs: 4, zone: 'dining_north' },
   { id: 'table_08', x: 2.6, z: -2.55, chairs: 4, zone: 'dining_north' },
   { id: 'table_09', x: 6.2, z: -2.55, chairs: 5, zone: 'dining_north' },
+  { id: 'table_10', x: -8.2, z: -2.55, chairs: 4, zone: 'dining_north' },
 ]
 
 /** Posisi kursi relatif terhadap pusat meja. */

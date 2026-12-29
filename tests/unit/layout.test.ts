@@ -35,9 +35,9 @@ describe('layout kafe 20 × 12', () => {
     })
   })
 
-  it('berisi 9 meja, 38 kursi, dan 5 lampu', () => {
-    expect(tables).toHaveLength(9)
-    expect(chairs).toHaveLength(38)
+  it('berisi 10 meja, 42 kursi, dan 5 lampu', () => {
+    expect(tables).toHaveLength(10)
+    expect(chairs).toHaveLength(42)
     expect(lights).toHaveLength(5)
   })
 
@@ -49,6 +49,7 @@ describe('layout kafe 20 × 12', () => {
     }
     expect(getTableChairs('table_01')).toHaveLength(5)
     expect(getTableChairs('table_09')).toHaveLength(5)
+    expect(getTableChairs('table_10')).toHaveLength(4)
   })
 
   it('semua ID unik', () => {
@@ -77,11 +78,11 @@ describe('layout kafe 20 × 12', () => {
     }
   })
 
-  it('dua baris meja: 5 selatan dan 4 utara', () => {
+  it('dua baris meja: 5 selatan dan 5 utara', () => {
     const south = tables.filter((table) => table.zone === 'dining_south')
     const north = tables.filter((table) => table.zone === 'dining_north')
     expect(south).toHaveLength(5)
-    expect(north).toHaveLength(4)
+    expect(north).toHaveLength(5)
     expect(new Set(south.map((table) => table.position[2]))).toEqual(new Set([2.75]))
     expect(new Set(north.map((table) => table.position[2]))).toEqual(new Set([-2.55]))
   })
@@ -132,12 +133,13 @@ describe('QR meja', () => {
     ['table_3', 'table_03'],
     ['table_03', 'table_03'],
     ['?table=09', 'table_09'],
+    ['?table=10', 'table_10'],
     [' 7 ', 'table_07'],
   ])('query %s → %s', (query, expected) => {
     expect(tableFromQuery(query)).toBe(expected)
   })
 
-  it.each(['', '00', '10', 'abc', 'table_99', null, undefined])(
+  it.each(['', '00', '11', 'abc', 'table_99', null, undefined])(
     'query tidak valid %s → null',
     (query) => {
       expect(tableFromQuery(query)).toBeNull()
@@ -150,13 +152,14 @@ describe('pemetaan nomor meja DineFlow ke meja 3D', () => {
     ['T1', 'table_01'],
     ['T3', 'table_03'],
     ['T09', 'table_09'],
+    ['T10', 'table_10'],
     ['1', 'table_01'],
     ['table_03', 'table_03'],
   ])('nomor %s → %s', (raw, expected) => {
     expect(tableIdFromDineflowNumber(raw)).toBe(expected)
   })
 
-  it.each(['T0', 'T10', 'abc', '', null, undefined])(
+  it.each(['T0', 'T11', 'abc', '', null, undefined])(
     'nomor di luar katalog %s → null',
     (raw) => {
       expect(tableIdFromDineflowNumber(raw)).toBeNull()

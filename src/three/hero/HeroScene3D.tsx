@@ -211,7 +211,7 @@ export default function HeroScene3D() {
 
   const ariaLabel = useMemo(
     () =>
-      'Adegan 3D kafe Kopi Senja seluas 20 kali 12 meter: bar kopi, dapur terbuka, sembilan meja, tiga puluh delapan kursi, dan barista yang beranimasi. Bisa diputar, dijelajahi per area, atau dijelajahi dengan mode jalan.',
+      'Adegan 3D kafe Kopi Senja seluas 20 kali 12 meter: bar kopi, dapur terbuka, sepuluh meja, empat puluh dua kursi, dan barista yang beranimasi. Bisa diputar, dijelajahi per area, atau dijelajahi dengan mode jalan.',
     [],
   )
 

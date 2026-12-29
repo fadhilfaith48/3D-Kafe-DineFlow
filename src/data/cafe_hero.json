@@ -862,6 +862,95 @@
       "seat": "e"
     },
     {
+      "id": "table_10",
+      "type": "table",
+      "model": "table.glb",
+      "position": [
+        -8.2,
+        0,
+        -2.55
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "zone": "dining_north",
+      "tableId": "table_10"
+    },
+    {
+      "id": "chair_10a",
+      "type": "chair",
+      "model": "chair.glb",
+      "position": [
+        -8.2,
+        0,
+        -3.41
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "zone": "dining_north",
+      "tableId": "table_10",
+      "seat": "a"
+    },
+    {
+      "id": "chair_10b",
+      "type": "chair",
+      "model": "chair.glb",
+      "position": [
+        -8.2,
+        0,
+        -1.69
+      ],
+      "rotation": [
+        0,
+        3.1416,
+        0
+      ],
+      "zone": "dining_north",
+      "tableId": "table_10",
+      "seat": "b"
+    },
+    {
+      "id": "chair_10c",
+      "type": "chair",
+      "model": "chair.glb",
+      "position": [
+        -9.06,
+        0,
+        -2.55
+      ],
+      "rotation": [
+        0,
+        1.5708,
+        0
+      ],
+      "zone": "dining_north",
+      "tableId": "table_10",
+      "seat": "c"
+    },
+    {
+      "id": "chair_10d",
+      "type": "chair",
+      "model": "chair.glb",
+      "position": [
+        -7.34,
+        0,
+        -2.55
+      ],
+      "rotation": [
+        0,
+        -1.5708,
+        0
+      ],
+      "zone": "dining_north",
+      "tableId": "table_10",
+      "seat": "d"
+    },
+    {
       "id": "bar_counter",
       "type": "counter",
       "model": "bar_counter.glb",

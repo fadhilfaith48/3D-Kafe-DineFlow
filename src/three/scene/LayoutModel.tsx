@@ -281,7 +281,7 @@ interface LayoutModelsProps {
 
 /**
  * Render seluruh objek layout. Objek dengan model sama digabung menjadi
- * satu InstancedMesh per primitive, sehingga 38 kursi tetap ±3 draw call.
+ * satu InstancedMesh per primitive, sehingga 42 kursi tetap ±3 draw call.
  */
 export function LayoutModels({ objects, textures }: LayoutModelsProps) {
   const { groups, characters } = useMemo(() => {
