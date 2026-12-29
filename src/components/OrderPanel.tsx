@@ -56,6 +56,8 @@ export function OrderPanel() {
   const [orderStatus, setOrderStatus] = useState<OrderStatusResult | null>(null)
   const [error, setError] = useState('')
   const [statusTick, setStatusTick] = useState(0)
+  const [checking, setChecking] = useState(false)
+  const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null)
 
   // Walk dan kartu info zona memiliki kontrol sendiri; jangan biarkan panel
   // pesanan menutupi joystick atau kartu tersebut.
@@ -80,11 +82,20 @@ export function OrderPanel() {
         .then((status) => {
           if (!active) return
           setOrderStatus(status)
+          setLastCheckedAt(new Date().toLocaleTimeString('id-ID', { hour12: false }))
+          setChecking(false)
           applyStatus(status.status)
         })
         .catch(() => {
           if (reference) {
-            void fetchPaymentStatus(reference).then(applyStatus).catch(() => {})
+            void fetchPaymentStatus(reference)
+              .then(applyStatus)
+              .catch(() => {})
+              .finally(() => {
+                if (active) setChecking(false)
+              })
+          } else if (active) {
+            setChecking(false)
           }
         })
     }
@@ -145,6 +156,7 @@ export function OrderPanel() {
       })
       setResult(order)
       setOrderStatus(null)
+      setLastCheckedAt(null)
       clearCart()
       setCheckout(order.mode === 'demo' ? 'done' : 'qr')
     } catch (cause) {
@@ -271,13 +283,23 @@ export function OrderPanel() {
               <p className="mt-2 text-[11px] leading-relaxed text-cream/50">
                 Setelah pembayaran selesai, status akan diperbarui otomatis.
               </p>
+              {lastCheckedAt ? (
+                <p aria-live="polite" className="mt-2 text-[11px] text-lamp/90">
+                  Status: {orderStatus?.orderStatus === 'menunggu' ? 'Menunggu pembayaran' : orderStatus?.orderStatus ?? 'Memeriksa…'}
+                  {' · '}dicek {lastCheckedAt}
+                </p>
+              ) : null}
               <button
                 type="button"
-                onClick={() => setStatusTick((tick) => tick + 1)}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-cream/25 px-4 py-1.5 text-xs text-cream/80 transition hover:border-lamp hover:text-lamp"
+                disabled={checking}
+                onClick={() => {
+                  setChecking(true)
+                  setStatusTick((tick) => tick + 1)
+                }}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-cream/25 px-4 py-1.5 text-xs text-cream/80 transition hover:border-lamp hover:text-lamp disabled:opacity-60"
               >
-                <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                Cek status
+                <RefreshCw className={`h-3 w-3 ${checking ? 'animate-spin' : ''}`} aria-hidden="true" />
+                {checking ? 'Mengecek…' : 'Cek status'}
               </button>
             </>
           ) : checkout === 'paid' ? (
