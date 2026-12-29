@@ -58,7 +58,8 @@ export function OrderPanel() {
   // pesanan menutupi joystick atau kartu tersebut.
   const hiddenByCamera = heroMode === 'walk' || heroMode === 'focus' || infoOpen
 
-  // Polling status QRIS ke DineFlow selama halaman pembayaran tampil.
+  // Polling status pembayaran ke DineFlow selama halaman QR tampil.
+  // Cek langsung saat mount/tombol "Cek status", lalu ulang tiap 4 detik.
   useEffect(() => {
     if (checkout !== 'qr' || !result?.reference || hiddenByCamera) return
     const reference = result.reference
@@ -75,6 +76,7 @@ export function OrderPanel() {
           // Jaringan sesaat gagal; polling berikutnya tetap dicoba.
         })
     }
+    poll()
     const timer = window.setInterval(poll, 4000)
     return () => {
       active = false

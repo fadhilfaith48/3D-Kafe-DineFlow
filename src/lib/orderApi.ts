@@ -201,16 +201,59 @@ export async function createOrder(input: CreateOrderInput): Promise<OrderResult>
   }
 }
 
-/** Cek status pembayaran QRIS dari DineFlow. */
-export async function fetchPaymentStatus(reference: string): Promise<PaymentStatus> {
-  const json = await requestJson<{ status?: string; payment?: { status?: string } }>(
-    `/payments/${encodeURIComponent(reference)}/status`,
-  )
-  const raw = (json.status ?? json.payment?.status ?? 'pending').toLowerCase()
-  if (['paid', 'lunas', 'success', 'succeeded', 'completed', 'settlement'].includes(raw)) {
+function normalizePaymentStatus(rawValue: unknown): PaymentStatus {
+  const raw = String(rawValue ?? 'pending').trim().toLowerCase()
+  if (
+    [
+      'paid',
+      'lunas',
+      'success',
+      'succeeded',
+      'completed',
+      'settlement',
+      'settled',
+      'captured',
+      'capture',
+      'dibayar',
+      'berhasil',
+      'sukses',
+    ].includes(raw)
+  ) {
     return 'paid'
   }
-  if (['expired', 'kadaluarsa'].includes(raw)) return 'expired'
-  if (['failed', 'gagal', 'cancelled', 'canceled'].includes(raw)) return 'failed'
+  if (['expired', 'kadaluarsa', 'expire'].includes(raw)) return 'expired'
+  if (['failed', 'gagal', 'cancelled', 'canceled', 'dibatalkan', 'void'].includes(raw)) {
+    return 'failed'
+  }
   return 'pending'
+}
+
+/** Cek status pembayaran QRIS dari DineFlow. */
+export async function fetchPaymentStatus(reference: string): Promise<PaymentStatus> {
+  const json = await requestJson<Record<string, unknown>>(
+    `/payments/${encodeURIComponent(reference)}/status`,
+  )
+  const payment =
+    json.payment && typeof json.payment === 'object'
+      ? (json.payment as Record<string, unknown>)
+      : null
+
+  // Cek beberapa kemungkinan nama field agar tahan terhadap bentuk respons berbeda.
+  const candidates = [
+    json.status,
+    json.paymentStatus,
+    json.payment_status,
+    json.orderStatus,
+    json.order_status,
+    payment?.status,
+    payment?.paymentStatus,
+    payment?.payment_status,
+  ]
+
+  for (const candidate of candidates) {
+    const normalized = normalizePaymentStatus(candidate)
+    if (normalized !== 'pending') return normalized
+  }
+
+  return normalizePaymentStatus(candidates.find((value) => value != null) ?? 'pending')
 }

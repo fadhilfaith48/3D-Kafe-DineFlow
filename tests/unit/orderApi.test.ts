@@ -136,6 +136,20 @@ describe('checkout DineFlow', () => {
     expect(await fetchPaymentStatus('qr_1')).toBe('paid')
   })
 
+  it('menganggap status dibayar/lunas walau dibayar manual di DineFlow', async () => {
+    vi.stubEnv('VITE_DINEFLOW_API_URL', 'https://dineflow.duckdns.org/api')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(JSON.stringify({ status: 'pending', orderStatus: 'dibayar' }), {
+          status: 200,
+        }),
+      ),
+    )
+
+    expect(await fetchPaymentStatus('qr_manual')).toBe('paid')
+  })
+
   it('membuat ID perangkat & idempotensi yang valid untuk throttle DineFlow', () => {
     expect(deviceId().length).toBeGreaterThanOrEqual(8)
     expect(deviceId().length).toBeLessThanOrEqual(64)
