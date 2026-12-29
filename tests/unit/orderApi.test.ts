@@ -8,6 +8,8 @@ import {
   fetchPaymentStatus,
   idempotencyKey,
   isLiveCheckout,
+  kitchenProgress,
+  normalizeKitchenStatus,
   resolveTableByToken,
 } from '../../src/lib/orderApi'
 import { FALLBACK_MENU_ITEMS } from '../../src/data/menu'
@@ -208,6 +210,45 @@ describe('checkout DineFlow', () => {
       status: 'failed',
       voidReason: 'Salah input pesanan',
     })
+  })
+
+  it('membaca status dapur per item dan merangkum progres paling lambat', async () => {
+    expect(normalizeKitchenStatus('baru')).toBe('baru')
+    expect(normalizeKitchenStatus('dimasak')).toBe('dimasak')
+    expect(normalizeKitchenStatus('siap')).toBe('siap')
+    expect(normalizeKitchenStatus('diantar')).toBe('diantar')
+
+    vi.stubEnv('VITE_DINEFLOW_API_URL', 'https://dineflow.duckdns.org/api')
+    const payload = (statuses: string[]) =>
+      new Response(
+        JSON.stringify({
+          data: {
+            orderNumber: 'ORD-0201',
+            status: 'diproses',
+            total: 27500,
+            items: statuses.map((status, index) => ({
+              name: `Menu ${index + 1}`,
+              quantity: 1,
+              price: 25000,
+              status,
+            })),
+            payment: { method: 'tunai', status: 'paid' },
+          },
+        }),
+        { status: 200 },
+      )
+
+    const fetchMock = vi.fn(async () => payload(['dimasak', 'siap']))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const first = await fetchOrderStatus('ORD-0201')
+    expect(first.status).toBe('paid')
+    expect(first.items.map((item) => item.kitchenStatus)).toEqual(['dimasak', 'siap'])
+    expect(kitchenProgress(first)).toMatchObject({ step: 1, label: 'Sedang dimasak' })
+
+    fetchMock.mockImplementation(async () => payload(['diantar', 'diantar']))
+    const second = await fetchOrderStatus('ORD-0201')
+    expect(kitchenProgress(second)).toMatchObject({ step: 3, label: 'Pesanan selesai · Selamat menikmati!' })
   })
 
   it('membuat ID perangkat & idempotensi yang valid untuk throttle DineFlow', () => {

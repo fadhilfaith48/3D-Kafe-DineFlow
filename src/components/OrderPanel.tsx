@@ -4,13 +4,27 @@ import { QRCodeSVG } from 'qrcode.react'
 import { cartKey, defaultVariant, formatRupiah, unitPrice } from '../data/menu'
 import { cartTotals } from '../lib/cart'
 import {
+  KITCHEN_STAGES,
+  KITCHEN_STATUS_LABELS,
   createOrder,
   fetchOrderStatus,
   fetchPaymentStatus,
   isLiveCheckout,
+  kitchenProgress,
   type OrderResult,
+  type KitchenStatus,
   type OrderStatusResult,
 } from '../lib/orderApi'
+
+const KITCHEN_STAGE_SHORT = ['Diterima', 'Dimasak', 'Siap', 'Diantar']
+
+const KITCHEN_BADGE_CLASS: Record<KitchenStatus, string> = {
+  baru: 'bg-cream/8 text-cream/50',
+  dimasak: 'bg-caramel-deep/25 text-caramel-deep',
+  siap: 'bg-lamp/20 text-lamp',
+  diantar: 'bg-lamp/30 text-lamp',
+  selesai: 'bg-lamp/20 text-lamp',
+}
 import { useHeroStore } from '../store/useHeroStore'
 import { useMenuStore } from '../store/useMenuStore'
 import { useOrderStore } from '../store/useOrderStore'
@@ -63,17 +77,18 @@ export function OrderPanel() {
   // pesanan menutupi joystick atau kartu tersebut.
   const hiddenByCamera = heroMode === 'walk' || heroMode === 'focus' || infoOpen
 
-  // Polling status pesanan ke DineFlow selama halaman QR tampil.
+  // Polling status pesanan ke DineFlow selama halaman QR maupun nota tampil.
   // Memakai /order-status/{orderNumber} agar pembayaran tunai/"bayar muka" dari
-  // kasir juga terdeteksi; fallback ke status QR bila endpoint itu gagal.
+  // kasir dan progres dapur (dimasak / siap / diantar) ikut ter-update;
+  // fallback ke status QR bila endpoint itu gagal saat menunggu pembayaran.
   useEffect(() => {
-    if (checkout !== 'qr' || !result || hiddenByCamera) return
+    if ((checkout !== 'qr' && checkout !== 'paid') || !result || hiddenByCamera) return
     const orderNumber = result.orderNumber
     const reference = result.reference
     let active = true
     const applyStatus = (status: OrderStatusResult['status']) => {
       if (!active) return
-      if (status === 'paid') setCheckout('paid')
+      if (checkout === 'qr' && status === 'paid') setCheckout('paid')
       else if (status === 'expired') setCheckout('expired')
       else if (status === 'failed') setCheckout('failed')
     }
@@ -87,7 +102,7 @@ export function OrderPanel() {
           applyStatus(status.status)
         })
         .catch(() => {
-          if (reference) {
+          if (checkout === 'qr' && reference) {
             void fetchPaymentStatus(reference)
               .then(applyStatus)
               .catch(() => {})
@@ -201,6 +216,7 @@ export function OrderPanel() {
   }
 
   const paymentScreen = checkout === 'qr' || checkout === 'paid' || checkout === 'expired' || checkout === 'failed'
+  const progress = kitchenProgress(orderStatus)
 
   return (
     <section
@@ -316,7 +332,27 @@ export function OrderPanel() {
                 </h3>
               </div>
 
-              <div className="mt-4 rounded-xl border border-cream/12 bg-ink/55 px-4 py-3">
+              <div aria-live="polite" className="mt-4 rounded-xl border border-lamp/30 bg-lamp/10 px-3 py-2.5 text-center">
+                <p className="text-[11px] font-semibold text-lamp">{progress.label}</p>
+                <ol className="mt-2 grid grid-cols-4 gap-1">
+                  {KITCHEN_STAGES.map((stage, index) => (
+                    <li
+                      key={stage}
+                      className={`rounded-full px-1 py-1 text-[9px] font-medium ${
+                        index === progress.step
+                          ? 'bg-lamp text-ink'
+                          : index < progress.step
+                            ? 'bg-lamp/25 text-lamp'
+                            : 'bg-cream/8 text-cream/40'
+                      }`}
+                    >
+                      {KITCHEN_STAGE_SHORT[index]}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
+              <div className="mt-3 rounded-xl border border-cream/12 bg-ink/55 px-4 py-3">
                 <div className="flex justify-between gap-3 text-[11px] text-cream/55">
                   <span>No. pesanan</span>
                   <span className="font-semibold text-cream">
@@ -328,7 +364,7 @@ export function OrderPanel() {
                   <span className="font-semibold text-cream">{tableLabel}</span>
                 </div>
                 <div className="mt-1 flex justify-between gap-3 text-[11px] text-cream/55">
-                  <span>Status</span>
+                  <span>Pembayaran</span>
                   <span className="font-semibold text-lamp">
                     Lunas · {paymentMethodLabel(orderStatus?.paymentMethod)}
                   </span>
@@ -348,9 +384,18 @@ export function OrderPanel() {
                           {formatRupiah(item.price * item.quantity)}
                         </span>
                       </div>
-                      {item.note ? (
-                        <p className="mt-0.5 text-[10px] text-cream/45">Catatan: {item.note}</p>
-                      ) : null}
+                      <div className="mt-1 flex items-center justify-between gap-2">
+                        {item.note ? (
+                          <p className="text-[10px] text-cream/45">Catatan: {item.note}</p>
+                        ) : (
+                          <span />
+                        )}
+                        <span
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-medium ${KITCHEN_BADGE_CLASS[item.kitchenStatus]}`}
+                        >
+                          {KITCHEN_STATUS_LABELS[item.kitchenStatus]}
+                        </span>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -364,7 +409,8 @@ export function OrderPanel() {
               </div>
 
               <p className="mt-3 text-center text-[11px] leading-relaxed text-cream/55">
-                Pesanan sudah masuk dapur. Selamat menikmati!
+                Status dapur diperbarui otomatis dari DineFlow.
+                {lastCheckedAt ? ` Dicek ${lastCheckedAt}.` : ''}
               </p>
             </div>
           ) : (

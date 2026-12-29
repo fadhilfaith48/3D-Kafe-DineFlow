@@ -154,7 +154,9 @@ Alur self-order:
 5. `GET /api/order-status/{orderNumber}` → polling status pesanan (mencakup
    pembayaran QRIS **dan** tunai/bayar muka dari kasir); fallback ke
    `GET /api/payments/{reference}/status`. Setelah lunas, panel menampilkan
-   nota pesanan (daftar item, total, metode bayar) dari respons DineFlow.
+   nota pesanan (daftar item, total, metode bayar) dari respons DineFlow dan
+   terus memantau `items[].status` (`baru` → `dimasak` → `siap` → `diantar`)
+   supaya pelanggan melihat progres dapur secara langsung.
 
 Secret key & callback token Xendit tetap hanya di backend DineFlow (VPS),
 **jangan** pernah masuk variabel `VITE_*`.

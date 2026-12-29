@@ -201,12 +201,53 @@ export async function createOrder(input: CreateOrderInput): Promise<OrderResult>
   }
 }
 
+/** Tahapan dapur DineFlow yang tampil di `items[].status`. */
+export type KitchenStatus = 'baru' | 'dimasak' | 'siap' | 'diantar' | 'selesai'
+
+export const KITCHEN_STAGES: KitchenStatus[] = ['baru', 'dimasak', 'siap', 'diantar']
+
+export const KITCHEN_STATUS_LABELS: Record<KitchenStatus, string> = {
+  baru: 'Menunggu dapur',
+  dimasak: 'Sedang dimasak',
+  siap: 'Siap diantar',
+  diantar: 'Sedang diantarkan',
+  selesai: 'Selesai',
+}
+
+/** Normalisasi status item dari DineFlow (`baru`, `dimasak`, `siap`, `diantar`). */
+export function normalizeKitchenStatus(rawValue: unknown): KitchenStatus {
+  const raw = String(rawValue ?? '').trim().toLowerCase()
+  const exact: Record<string, KitchenStatus> = {
+    baru: 'baru',
+    new: 'baru',
+    dimasak: 'dimasak',
+    diproses: 'dimasak',
+    cooking: 'dimasak',
+    siap: 'siap',
+    ready: 'siap',
+    diantar: 'diantar',
+    diantarkan: 'diantar',
+    delivered: 'diantar',
+    selesai: 'selesai',
+    done: 'selesai',
+  }
+  if (exact[raw]) return exact[raw]
+  if (raw.includes('siap') || raw.includes('ready')) return 'siap'
+  if (raw.includes('antar') || raw.includes('deliver')) return 'diantar'
+  if (raw.includes('masak') || raw.includes('proses') || raw.includes('dapur')) return 'dimasak'
+  if (raw.includes('selesai') || raw.includes('done')) return 'selesai'
+  return 'baru'
+}
+
 export interface OrderStatusItem {
   name: string
   quantity: number
   price: number
   variantName?: string | null
   note?: string | null
+  /** Status mentah item DineFlow, mis. `baru`, `dimasak`, `siap`, `diantar`. */
+  status?: string
+  kitchenStatus: KitchenStatus
 }
 
 export interface OrderStatusResult {
@@ -221,6 +262,31 @@ export interface OrderStatusResult {
   items: OrderStatusItem[]
   /** Alasan pembatalan/void bila ada. */
   voidReason?: string | null
+}
+
+/** Ringkasan progres dapur berdasarkan status paling lambat dari seluruh menu. */
+export function kitchenProgress(result: OrderStatusResult | null): {
+  step: number
+  label: string
+} {
+  if (result?.orderStatus === 'selesai') {
+    return { step: 3, label: 'Pesanan selesai · Selamat menikmati!' }
+  }
+  if (!result || result.items.length === 0) {
+    if (result?.orderStatus === 'diproses') return { step: 1, label: 'Sedang dimasak' }
+    return { step: 0, label: 'Menunggu dapur' }
+  }
+  const steps = result.items.map((item) =>
+    Math.min(KITCHEN_STAGES.length - 1, Math.max(0, KITCHEN_STAGES.indexOf(item.kitchenStatus))),
+  )
+  const slowest = Math.min(...steps)
+  if (steps.every((step) => step === KITCHEN_STAGES.length - 1)) {
+    return { step: 3, label: 'Pesanan selesai · Selamat menikmati!' }
+  }
+  return {
+    step: slowest,
+    label: KITCHEN_STATUS_LABELS[KITCHEN_STAGES[slowest]],
+  }
 }
 
 function normalizePaymentStatus(rawValue: unknown): PaymentStatus {
@@ -319,6 +385,8 @@ export async function fetchOrderStatus(orderNumber: string): Promise<OrderStatus
         price: typeof item.price === 'number' ? item.price : 0,
         variantName: typeof item.variantName === 'string' ? item.variantName : null,
         note: typeof item.note === 'string' ? item.note : null,
+        status: typeof item.status === 'string' ? item.status : undefined,
+        kitchenStatus: normalizeKitchenStatus(item.status),
       },
     ]
   })
