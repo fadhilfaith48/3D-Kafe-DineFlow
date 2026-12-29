@@ -9,6 +9,7 @@ import {
   tableFromQuery,
   type SceneObject,
 } from '../../data/sceneLayout'
+import { useHeroStore } from '../../store/useHeroStore'
 import { useOrderStore } from '../../store/useOrderStore'
 import { useSceneStore } from '../../store/useSceneStore'
 import { useCafeTextures, type CafeTextureSets } from './cafeMaterials'
@@ -160,6 +161,14 @@ function PendantLights() {
 /** Cincin cahaya + label pada meja yang dipindai lewat QR. */
 function TableGlow() {
   const rawTable = useOrderStore((state) => state.tableId)
+  const tableToken = useOrderStore((state) => state.tableToken)
+  const dineflowTableNumber = useOrderStore((state) => state.dineflowTableNumber)
+  const setMode = useOrderStore((state) => state.setMode)
+  const openOrderPanel = useOrderStore((state) => state.openOrderPanel)
+  const heroMode = useHeroStore((state) => state.mode)
+  const exitFocus = useHeroStore((state) => state.exitFocus)
+  const exitWalk = useHeroStore((state) => state.exitWalk)
+
   const tableId = useMemo(() => tableFromQuery(rawTable), [rawTable])
   const table = tableId ? getTableById(tableId) : undefined
   const ring = useRef<THREE.Mesh>(null)
@@ -178,9 +187,19 @@ function TableGlow() {
 
   if (!table) return null
   const [x, , z] = table.position
-  const label = `Meja ${table.id.slice(-2)}`
+  const label = dineflowTableNumber ?? `Meja ${table.id.slice(-2)}`
   // Permukaan meja hasil generator berada di y = 0,75.
   const tabletop = 0.765
+
+  const canOrder = Boolean(tableToken)
+  const openOrder = () => {
+    if (!canOrder) return
+    // Panel disembunyikan saat walk/focus; keluar dulu agar panel langsung terlihat.
+    if (heroMode === 'walk') exitWalk()
+    else if (heroMode === 'focus') exitFocus()
+    setMode('selfOrder')
+    openOrderPanel()
+  }
 
   return (
     <group>
@@ -230,9 +249,20 @@ function TableGlow() {
         color="#FFB066"
       />
       <Html position={[x, 1.65, z]} center distanceFactor={11} zIndexRange={[15, 0]}>
-        <div className="pointer-events-none whitespace-nowrap rounded-full border border-lamp/60 bg-[#14100c]/90 px-3 py-1 text-[11px] font-semibold text-[#FFD9A8] shadow-lg">
-          {label} · QR aktif
-        </div>
+        {canOrder ? (
+          <button
+            type="button"
+            onClick={openOrder}
+            aria-label={`Pesan di ${label}`}
+            className="pointer-events-auto whitespace-nowrap rounded-full border border-lamp/60 bg-[#14100c]/92 px-3.5 py-1.5 text-[11px] font-semibold text-[#FFD9A8] shadow-lg transition hover:border-lamp hover:bg-[#1f1711] focus-visible:outline-offset-2"
+          >
+            {label} · Pesan di sini
+          </button>
+        ) : (
+          <div className="pointer-events-none whitespace-nowrap rounded-full border border-lamp/60 bg-[#14100c]/90 px-3 py-1 text-[11px] font-semibold text-[#FFD9A8] shadow-lg">
+            {label} · QR aktif
+          </div>
+        )}
       </Html>
     </group>
   )

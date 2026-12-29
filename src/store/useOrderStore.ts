@@ -30,6 +30,8 @@ interface OrderState {
   cart: Cart
   /** Catatan opsional untuk dapur/barista (dikirim ke semua item). */
   note: string
+  /** Panel pesanan dikecilkan jadi tombol kecil. */
+  panelCollapsed: boolean
   /** Set mode dan data QR (jika ada) */
   setMode: (mode: InteractionMode) => void
   setTableInfo: (tableId: string | null, token: string | null) => void
@@ -38,6 +40,9 @@ interface OrderState {
   /** Kosongkan sesi QR jika sudah lewat masa berlaku. */
   expireSession: (now?: number) => void
   setNote: (note: string) => void
+  setPanelCollapsed: (collapsed: boolean) => void
+  /** Buka panel self-order dari sorotan meja 3D. */
+  openOrderPanel: () => void
   /** Tambah satu porsi menu. */
   addItem: (menuId: string) => void
   /** Kurangi satu porsi; qty 0 menghapus baris. */
@@ -58,6 +63,7 @@ export const useOrderStore = create<OrderState>()(
       sessionAt: null,
       cart: {},
       note: '',
+      panelCollapsed: false,
       setMode: (mode) => set({ mode }),
       setTableInfo: (tableId, token) =>
         set((state) => ({
@@ -67,7 +73,7 @@ export const useOrderStore = create<OrderState>()(
           dineflowTableNumber: state.tableToken === token ? state.dineflowTableNumber : null,
           sessionAt: tableId ? Date.now() : null,
           // Pindah meja = keranjang lama tidak berlaku lagi.
-          ...(state.tableId !== tableId ? { cart: {}, note: '' } : {}),
+          ...(state.tableId !== tableId ? { cart: {}, note: '', panelCollapsed: false } : {}),
         })),
       setDineflowTable: (id, number) =>
         set({ dineflowTableId: id, dineflowTableNumber: number }),
@@ -84,9 +90,12 @@ export const useOrderStore = create<OrderState>()(
           sessionAt: null,
           cart: {},
           note: '',
+          panelCollapsed: false,
         })
       },
       setNote: (note) => set({ note }),
+      setPanelCollapsed: (collapsed) => set({ panelCollapsed: collapsed }),
+      openOrderPanel: () => set({ mode: 'selfOrder', panelCollapsed: false }),
       addItem: (menuId) =>
         set((state) => ({
           cart: { ...state.cart, [menuId]: (state.cart[menuId] ?? 0) + 1 },
@@ -119,6 +128,7 @@ export const useOrderStore = create<OrderState>()(
         sessionAt: state.sessionAt,
         cart: state.cart,
         note: state.note,
+        panelCollapsed: state.panelCollapsed,
       }),
     },
   ),

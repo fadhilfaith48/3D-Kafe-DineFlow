@@ -43,11 +43,11 @@ export function OrderPanel() {
   const addItem = useOrderStore((state) => state.addItem)
   const removeItem = useOrderStore((state) => state.removeItem)
   const clearCart = useOrderStore((state) => state.clearCart)
+  const collapsed = useOrderStore((state) => state.panelCollapsed)
+  const setCollapsed = useOrderStore((state) => state.setPanelCollapsed)
   const heroMode = useHeroStore((state) => state.mode)
   const infoOpen = useHeroStore((state) => state.infoOpen)
   const menu = useMenuStore((state) => state.items)
-
-  const [collapsed, setCollapsed] = useState(false)
   const [variants, setVariants] = useState<Record<number, number>>({})
   const [checkout, setCheckout] = useState<CheckoutState>('idle')
   const [result, setResult] = useState<OrderResult | null>(null)
