@@ -79,7 +79,7 @@ push('</defs>')
 push(`<rect width="${CANVAS_W}" height="${CANVAS_H}" fill="url(#bg)"/>`)
 
 push(
-  `<text x="${PAD}" y="36" font-family="Georgia, serif" font-size="24" font-weight="700" fill="#3A2116">Kopi Senja — Denah 20 × 12 m</text>`,
+  `<text x="${PAD}" y="36" font-family="Georgia, serif" font-size="24" font-weight="700" fill="#3A2116">DineFlow Resto — Denah 20 × 12 m</text>`,
 )
 push(
   `<text x="${PAD}" y="54" font-family="Segoe UI, sans-serif" font-size="11" fill="#7A4A2B">${layout.objects.length} objek · ${layout.objects.filter((o) => o.type === 'table').length} meja · ${layout.objects.filter((o) => o.type === 'chair').length} kursi · ${layout.objects.filter((o) => o.type === 'light').length} lampu · lorong ${ROOM.aisle.width} m</text>`,

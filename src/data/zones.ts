@@ -44,7 +44,7 @@ export const ZONES: Zone[] = [
   },
   {
     id: 'bar',
-    nama: 'Bar Kopi',
+    nama: 'Bar Minuman',
     ikon: '☕',
     warna: '#8A5A3B',
     petugas: 'Rani',

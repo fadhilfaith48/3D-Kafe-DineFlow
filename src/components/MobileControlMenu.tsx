@@ -127,7 +127,7 @@ export function MobileControlMenu() {
           <ActionRow
             icon={musicMuted ? VolumeX : Volume2}
             label={musicMuted ? 'Nyalakan musik' : 'Matikan musik'}
-            hint="Ambience kafe"
+            hint="Ambience resto"
             active={!musicMuted}
             onClick={toggleMusicMuted}
           />

@@ -117,7 +117,7 @@ export function HeroOverlay() {
             className="pointer-events-auto mb-4 inline-flex max-w-full items-center gap-2 rounded-full border border-cream/25 bg-ink/70 px-3 py-1 text-[11px] font-semibold tracking-[0.2em] text-cream uppercase"
           >
             <span className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-lamp" aria-hidden="true" />
-            <span className="truncate">Kopi Senja</span>
+            <span className="truncate">DineFlow Resto</span>
             <span className="hidden truncate sm:inline">· Buka tiap hari 08.00–22.00</span>
           </p>
 
@@ -125,13 +125,13 @@ export function HeroOverlay() {
             data-reveal
             className="font-display text-[2.6rem] leading-[1.02] font-semibold tracking-[-0.02em] text-cream sm:text-6xl lg:text-[4.4rem]"
           >
-            Kopi hangat,
+            Sajian hangat,
             <br />
             <span className="text-lamp">suasana 3D.</span>
           </h1>
 
           <p data-reveal className="mt-5 max-w-xl text-sm leading-relaxed text-cream/85 sm:text-base">
-            Masuk ke kafe kami sebelum datang: ruangan 20 × 12 meter terlihat sekaligus —
+            Masuk ke resto kami sebelum datang: ruangan 20 × 12 meter terlihat sekaligus —
             Chef Bima mengaduk wajan di dapur terbuka, Rani menyeduh di balik bar marmer,
             Dina menyambut di pintu, dan Andi mengantar pesanan ke sepuluh meja.
           </p>
@@ -150,7 +150,7 @@ export function HeroOverlay() {
               className="inline-flex items-center gap-2 rounded-full bg-cream px-5 py-3 text-sm font-semibold text-ink transition hover:bg-white"
             >
               <Footprints className="h-4 w-4" aria-hidden="true" />
-              Jelajahi Kafe
+              Jelajahi Resto
             </button>
             <button
               type="button"

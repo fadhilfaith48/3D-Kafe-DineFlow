@@ -1,4 +1,4 @@
-# Kopi Senja — 3D Hero Section
+# DineFlow Resto — 3D Hero Section
 
 Hero section 3D interaktif untuk website kafe, dibangun dengan React 19, React Three Fiber 9, Three.js, Drei, GSAP, Tailwind CSS 4, dan Vite 8. Seluruh aset kafe (24 GLB Draco, 28 tekstur PBR WebP, dan ambience MP3) dibuat **prosedural lewat skrip Node** — tanpa aset eksternal — lalu dirender dari satu file layout JSON 20 × 12 m.
 
@@ -109,7 +109,7 @@ menyembunyikan `qrCode` dari pengunjung), jadi ganti token cukup di satu file.
 Format QR meja (cukup token saja, tanpa mapping angka):
 
 ```text
-https://3-d-kafe-dine-flow.vercel.app/?token=<qr_code_dineflow>
+https://3-d-resto-dine-flow.vercel.app/?token=<qr_code_dineflow>
 ```
 
 - `token=...` → `tables.qr_code` DineFlow, di-resolve lewat `GET /api/tables/{token}`
@@ -141,7 +141,7 @@ Semua panggilan API ada di `src/lib/orderApi.ts`. Base URL default:
 VITE_DINEFLOW_API_URL=https://dineflow.duckdns.org/api
 ```
 
-Set `FRONTEND_URL=https://3-d-kafe-dine-flow.vercel.app` di `.env` backend
+Set `FRONTEND_URL=https://3-d-resto-dine-flow.vercel.app` di `.env` backend
 DineFlow (VPS) agar CORS mengizinkan origin ini. Untuk meniru mode demo lokal
 (offline / E2E), isi `VITE_DINEFLOW_API_URL=` kosong.
 
@@ -236,7 +236,7 @@ Fallback tampil jika WebGL tidak tersedia, tombol **Matikan 3D** ditekan, atau r
 | Putar / zoom tampak penuh | Seret & scroll pada adegan (orbit) |
 | Tur 4 area | Gulir halaman, tombol **Tur 4 area**, atau `1`–`4` |
 | Kembali ke tampak penuh | Tombol **Kembali ke tampak penuh** atau `0` |
-| Mode jalan kaki (first person) | Tombol **🚶 Jelajahi Kafe** / **Jelajah kaki**, atau `F` |
+| Mode jalan kaki (first person) | Tombol **🚶 Jelajahi Resto** / **Jelajah kaki**, atau `F` |
 | Gerak saat walk | `WASD` / panah; `Shift` untuk lari |
 | Walk di HP | Joystick kiri untuk gerak, geser layar untuk melihat |
 | Lihat sekitar saat walk | Desktop: klik adegan untuk mengunci pointer, gerakkan mouse |

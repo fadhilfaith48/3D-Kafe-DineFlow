@@ -125,7 +125,7 @@ export function MenuSection() {
             href="#hero"
             className="rounded-full border border-cream/25 px-5 py-2.5 text-sm font-medium text-cream/90 transition hover:border-lamp/60 hover:text-lamp"
           >
-            Kembali ke suasana kafe
+            Kembali ke suasana resto
           </a>
         </div>
       </div>

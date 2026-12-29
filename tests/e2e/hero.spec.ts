@@ -126,11 +126,11 @@ test('tombol area membuka kartu info lalu kembali ke tampak penuh', async ({ pag
 
   const areaNav = page.getByRole('navigation', { name: /jelajahi area/i })
   await expect(areaNav).toBeVisible()
-  await expect(areaNav.getByRole('button', { name: /bar kopi/i })).toBeVisible()
+  await expect(areaNav.getByRole('button', { name: /bar minuman/i })).toBeVisible()
 
-  await areaNav.getByRole('button', { name: /bar kopi/i }).click()
+  await areaNav.getByRole('button', { name: /bar minuman/i }).click()
 
-  const card = page.getByRole('dialog', { name: /bar kopi/i })
+  const card = page.getByRole('dialog', { name: /bar minuman/i })
   await expect(card).toBeVisible()
   await expect(card.getByText('Rani', { exact: true })).toBeVisible()
 
@@ -143,10 +143,10 @@ test('fokus kartu info terperangkap lalu kembali ke pemicu', async ({ page }) =>
 
   const trigger = page
     .getByRole('navigation', { name: /jelajahi area/i })
-    .getByRole('button', { name: /bar kopi/i })
+    .getByRole('button', { name: /bar minuman/i })
   await trigger.click()
 
-  const card = page.getByRole('dialog', { name: /bar kopi/i })
+  const card = page.getByRole('dialog', { name: /bar minuman/i })
   await expect(card.getByRole('button', { name: /tutup kartu info/i })).toBeFocused()
 
   for (let step = 0; step < 5; step += 1) {
@@ -186,7 +186,7 @@ test('keyboard 1–4 memilih area', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
   await page.keyboard.press('2')
-  await expect(page.getByRole('dialog', { name: /bar kopi/i })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: /bar minuman/i })).toBeVisible()
 
   await page.keyboard.press('0')
   await expect(page.getByRole('dialog')).toBeHidden()

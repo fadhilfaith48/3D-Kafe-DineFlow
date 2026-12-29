@@ -56,12 +56,12 @@ export function Fallback() {
               className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-lamp"
               aria-hidden="true"
             />
-            <span className="truncate">Kopi Senja</span>
+            <span className="truncate">DineFlow Resto</span>
             <span className="hidden truncate sm:inline">· Buka tiap hari 08.00–22.00</span>
           </p>
 
           <h1 className="font-display text-[2.6rem] leading-[1.02] font-semibold tracking-[-0.02em] text-cream sm:text-6xl lg:text-[4.4rem]">
-            Kopi hangat,
+            Sajian hangat,
             <br />
             <span className="text-lamp">suasana 3D.</span>
           </h1>
@@ -95,7 +95,7 @@ export function Fallback() {
             ) : !webglSupported ? (
               <p className="max-w-xs text-xs leading-relaxed text-cream/65">
                 Browser ini belum mendukung WebGL. Coba browser terbaru untuk
-                menjelajahi kafe dalam 3D.
+                menjelajahi resto dalam 3D.
               </p>
             ) : null}
           </div>

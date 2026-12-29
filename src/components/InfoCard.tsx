@@ -122,7 +122,7 @@ export function InfoCard() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-[11px] font-semibold tracking-[0.22em] text-white/60 uppercase">
-              Area kafe
+              Area resto
             </p>
             <h2
               id="zone-card-title"
