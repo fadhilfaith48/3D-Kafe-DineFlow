@@ -1,13 +1,125 @@
-# DineFlow Resto — 3D Hero Section
+# DineFlow Resto — 3D Hero & Self-Order
 
-Hero section 3D interaktif untuk website kafe, dibangun dengan React 19, React Three Fiber 9, Three.js, Drei, GSAP, Tailwind CSS 4, dan Vite 8. Seluruh aset kafe (24 GLB Draco, 28 tekstur PBR WebP, dan ambience MP3) dibuat **prosedural lewat skrip Node** — tanpa aset eksternal — lalu dirender dari satu file layout JSON 20 × 12 m.
+[README](README.md) · [MIT License](LICENSE)
 
-## Prasyarat
+**React 19 · TypeScript · React Three Fiber 9 · Three.js · Drei · GSAP · Tailwind CSS v4 · Vite 8**
 
+Antarmuka hero 3D interaktif dan halaman pesan mandiri (self-order) untuk **DineFlow Resto**, terhubung langsung ke backend [DineFlow POS](https://github.com/fadhilfaith48/dineflow-pos). Seluruh aset resto (24 GLB Draco, 28 tekstur PBR WebP, dan audio ambience MP3) dibuat **prosedural lewat skrip Node** — tanpa aset eksternal — lalu dirender dari satu file layout JSON 20 × 12 m.
+
+## Latar Belakang
+
+Proyek ini melengkapi ekosistem **DineFlow POS** (tugas PKL jurusan Rekayasa Perangkat Lunak) dengan pengalaman masuk ke ruangan restoran secara 3D sebelum pelanggan memesan dari meja:
+
+- **Tahap 1 — Adegan 3D & aset prosedural.** Membangun interior resto 20 × 12 m (bar minuman, dapur terbuka, 10 meja, 42 kursi, lampu gantung, dan staf beranimasi), lengkap dengan tur scroll, mode jalan kaki (first-person), siang/malam, dan audio ambience.
+- **Tahap 2 — Integrasi DineFlow POS.** Menghubungkan QR meja (`?token=...`), katalog menu & varian live, keranjang tersimpan, checkout QRIS Xendit, serta polling status pembayaran dan progres dapur per item.
+
+Seluruh tata letak meja dikontrol lewat data (`scripts/generate-layout.mjs` → `cafe_hero.json`) sehingga mudah divalidasi otomatis dan disinkronkan dengan nomor meja DineFlow (`T1`–`T10`).
+
+## Fitur
+
+### Eksplorasi & Pengalaman 3D
+- **Interior 20 × 12 m prosedural** — bar 3 m, dapur terbuka, 10 meja, 42 kursi high-back (di-*instance* dengan `InstancedMesh`), 5 lampu gantung, jendela, dan staf beranimasi (`Idle`).
+- **Tur 4 area berbasis scroll** — panggung sticky `480svh` dengan transisi kamera GSAP antar area (`1`–`4`, kembali dengan `0`).
+- **Mode jalan kaki (first-person)** — navigasi `WASD`/panah + `Shift` lari di desktop (`PointerLockControls`) serta joystick virtual + dukungan *gyroscope* di perangkat sentuh, dilengkapi *collision* AABB.
+- **Mode Siang / Malam & Lightformer** — pencahayaan siang 5600 K, suasana malam dengan lampu gantung penuh, serta toggle *lightformer* `rect` / `circle`.
+- **Audio ambience orisinal** — `cafe_ambience.mp3` hasil sintesis skrip Node dengan tombol mute (`M`).
+
+### Self-Order & Integrasi DineFlow POS
+- **QR meja otomatis (`?token=<qr_code>`)** — token di-resolve lewat `GET /api/tables/{token}` dan otomatis menyorot meja 3D terkait (`T1`–`T10`), termasuk dukungan klik langsung pada label semua meja.
+- **Katalog menu & varian live** — mengambil data terbaru dari `GET /api/menu-items` beserta pilihan varian dan catatan pesanan; otomatis jatuh ke mode demo lokal jika API kosong.
+- **Pembayaran QRIS (Xendit via DineFlow)** — membuat order lewat `POST /api/orders`, lalu `POST /api/orders/{id}/checkout` menghasilkan kode QRIS yang dirender dengan `QRCodeSVG`. **Total final & PPN dihitung ulang oleh server.**
+- **Tracking bayar & progres dapur** — polling otomatis ke `GET /api/order-status/{orderNumber}` (termasuk pembayaran tunai dari kasir) dengan tampilan nota pesanan dan status item (`baru` → `dimasak` → `siap` → `diantar`).
+
+### Ketahanan & Performa
+- **Anti order ganda** — mengirim header `X-Idempotency-Key` unik di setiap percobaan checkout dan `X-Device-Id` stabil per perangkat untuk kuota self-order DineFlow.
+- **Sesi QR aman** — keranjang tersimpan di `localStorage` (`useOrderStore`), otomatis dikosongkan saat pindah meja, dan kedaluwarsa setelah 6 jam (`ORDER_SESSION_MS`).
+- **Lazy-load & Instancing** — `three` dimuat lewat `React.lazy`, seluruh objek berulang memakai `InstancedMesh`, dan seluruh GLB memakai kompresi Draco dengan tekstur WebP bersama.
+- **Tier kualitas adaptif** — tiga tingkat kualitas (`low` / `medium` / `high`) yang menyesuaikan otomatis berdasarkan FPS, serta menghentikan render saat hero keluar viewport (`IntersectionObserver`).
+- **Fallback elegan** — poster HTML/CSS (`Fallback.tsx`) + Error Boundary tampil jika WebGL tidak tersedia atau pengguna mematikan 3D.
+
+### Aksesibilitas
+- Teks hero berupa HTML asli di atas scrim gradient agar kontras terbaca dan ramah screen reader.
+- `canvas` memiliki `role="img"` + `aria-label`; kontrol interaktif memakai `aria-pressed` dan `aria-keyshortcuts`.
+- Kartu info area memakai dialog dengan fokus awal, *focus trap* Tab, tutup dengan `Escape`, dan fokus kembali ke tombol pemicu.
+- Menghormati `prefers-reduced-motion` (melewati intro, mengurangi partikel, mempercepat transisi kamera).
+
+## Tech Stack
+
+| Komponen | Teknologi |
+| --- | --- |
+| Frontend & State | React 19 (TypeScript), Vite 8, Zustand 5 |
+| 3D Engine | Three.js, React Three Fiber 9, Drei 10, Postprocessing |
+| Animasi & UI | GSAP 3, Tailwind CSS v4, Lucide React, `qrcode.react` |
+| Backend Integrasi | [DineFlow POS](https://github.com/fadhilfaith48/dineflow-pos) REST API (Laravel + QRIS Xendit) |
+| Aset Prosedural | Node.js, `@gltf-transform`, `draco3dgltf`, `sharp`, `@breezystack/lamejs` |
+| Pengujian | Vitest (unit test), Playwright (E2E desktop & mobile), oxlint |
+
+## Struktur Proyek
+
+```text
+kafe-3d-hero/
+├── public/
+│   ├── models/                # 24 GLB Draco + manifest.json (hasil generate)
+│   ├── textures/              # 28 WebP PBR 512×512 + manifest.json
+│   ├── audio/                 # cafe_ambience.mp3 + manifest.json
+│   ├── draco/                 # decoder Draco lokal
+│   ├── scene/cafe_hero.json   # salinan layout 20 × 12 m
+│   ├── logo.png · favicon.png # logo resmi DineFlow Resto POS
+│   └── fallback-hero.webp     # gambar fallback opsional
+├── scripts/
+│   ├── generate-layout.mjs    # sumber kebenaran denah 20 × 12 m
+│   ├── render-layout.mjs      # render denah SVG & PNG ke shots/
+│   ├── build-models.mjs       # generator 24 model GLB Draco
+│   ├── build-textures.mjs     # generator 28 tekstur PBR WebP
+│   ├── build-audio.mjs        # generator audio ambience MP3
+│   ├── build-fallback.mjs     # generator gambar fallback
+│   ├── build-assets.mjs       # jalankan seluruh pipeline aset
+│   └── verify-assets.mjs      # verifikasi jumlah file, Draco, dan budget ukuran
+├── src/
+│   ├── components/            # HeroOverlay, OrderPanel, MenuSection, InfoCard, Fallback, ...
+│   ├── config/scene.ts        # palet, pencahayaan, durasi intro, partikel, batas FPS
+│   ├── data/                  # cafe_hero.json, sceneLayout.ts, tokens.ts, menu.ts, zones.ts
+│   ├── hooks/                 # WebGL, reduced-motion, tier, visibility, gyro
+│   ├── lib/                   # orderApi.ts, cart.ts, orderSession.ts, quality.ts, fps.ts
+│   ├── store/                 # Zustand: useHeroStore, useMenuStore, useOrderStore, useSceneStore
+│   ├── styles/index.css       # Tailwind CSS v4 + design tokens
+│   ├── three/
+│   │   ├── hero/              # HeroScene3D + AdaptiveQuality
+│   │   ├── camera/            # CameraRig + jalur intro & tur
+│   │   ├── scene/             # Cafe, LayoutModel (instancing), cafeMaterials (PBR)
+│   │   ├── walk/              # WalkControls + collision AABB
+│   │   └── fx/                # Steam, DustLight, LightShafts, Effects
+│   └── types/                 # tipe TypeScript bersama
+├── shots/                     # denah layout & tangkapan layar verifikasi
+├── tests/
+│   ├── unit/                  # Vitest (cart, layout, menu, orderApi, orderStore, tokens, walk, ...)
+│   └── e2e/                   # Playwright (desktop & mobile)
+├── .env.example
+├── package.json
+└── README.md
+```
+
+## Tangkapan Layar
+
+| Suasana Siang | Suasana Malam |
+| --- | --- |
+| ![Suasana Siang](shots/phase3/01-day-settled.png) | ![Suasana Malam](shots/phase3/03-night.png) |
+
+| Mode Jalan Kaki | Panel Self-Order |
+| --- | --- |
+| ![Mode Jalan Kaki](shots/phase3/03-walk.png) | ![Panel Self-Order](shots/phase3/15-order-panel.png) |
+
+| Denah Layout 20 × 12 m |
+| --- |
+| ![Denah Layout](shots/cafe-layout.png) |
+
+## Cara Menjalankan
+
+### Prasyarat
 - Node.js 20+ (diuji dengan Node 24)
 - npm 10+
 
-## Menjalankan
+### Instalasi & Pengembangan
 
 ```powershell
 cd kafe-3d-hero
@@ -15,305 +127,100 @@ npm install
 npm run dev
 ```
 
-Buka URL yang ditampilkan Vite (biasanya http://localhost:5173).
+Buka URL yang ditampilkan Vite (biasanya `http://localhost:5173`). Tambahkan `?debug` pada URL untuk menampilkan panel FPS, tier kualitas, dan *draw call*.
+
+### Daftar Skrip
 
 | Skrip | Fungsi |
 | --- | --- |
 | `npm run dev` | Server pengembangan |
-| `npm run build` | Type-check + build produksi |
-| `npm run preview` | Menjalankan hasil build |
+| `npm run build` | Type-check (`tsc -b`) + build produksi |
+| `npm run build:e2e` | Build khusus mode E2E |
+| `npm run preview` | Menjalankan hasil build secara lokal |
 | `npm run typecheck` | Cek TypeScript saja |
+| `npm run lint` | Analisis kode dengan `oxlint` |
 | `npm test` | Unit test (Vitest) |
-| `npm run test:e2e` | E2E test (Playwright, perlu `npx playwright install chromium`) |
-| `npm run lint` | oxlint |
+| `npm run test:e2e` | E2E test (Playwright, butuh `npx playwright install chromium`) |
 | `npm run assets` | Build ulang tekstur, GLB, audio, lalu verifikasi |
 | `npm run assets:verify` | Verifikasi aset tanpa rebuild |
 | `npm run layout:sync` | Tulis ulang `cafe_hero.json` dari generator layout |
 | `npm run layout:preview` | Sinkronkan layout + render denah ke `shots/` |
 
-## Layout kafe (20 × 12 m)
+## Integrasi DineFlow POS (QR & QRIS)
 
-Layout adalah data, bukan kode scene. Sumber kebenarannya ada di
-`scripts/generate-layout.mjs`, yang menulis dua file identik:
-
-- `src/data/cafe_hero.json` — dipakai aplikasi dan unit test
-- `public/scene/cafe_hero.json` — untuk diunduh/diimpor tool lain
-
-Jangan mengedit JSON langsung; ubah generator lalu jalankan `npm run layout:sync`.
-`npm run layout:preview` juga menghasilkan `shots/cafe-layout.svg` dan
-`shots/cafe-layout.png` (denah tampak atas).
-
-### Denah
-
-- Ruang **20 × 12 m**, tinggi 4,2 m; x −10…+10, z −6…+6.
-- **Lorong utama 2 m** di z −1…+1, bebas furniture dari pintu timur ke bar.
-- **10 meja** 1,2 × 0,8 m: 5 di baris selatan (z = 2,75) dan 5 di baris utara (z = −2,55).
-- **42 kursi** high-back: 4 kursi untuk 8 meja, 5 kursi untuk `table_01` dan `table_09`.
-- **Bar 3 m** di dinding utara, dapur terbuka di barat, 4 jendela di selatan, pintu di timur.
-- **5 lampu gantung** dengan intensity 22 (mode malam), plus lightformer `rect` & `circle` yang bisa di-toggle.
-- **Siang**: ambient 0.85, cahaya jendela netral 5600 K (`sunColor`
-  `#FFEDE0`), lampu gantung redup (intensitas 5).
-- **Malam**: lampu gantung penuh (22), ambient 0.24, exposure 1.2; lightformer
-  malam memakai bentuk lingkaran lampu + bidang biru redup.
-
-### Objek & ID
-
-Setiap objek punya `id`, `type`, `model`, `position`, `rotation`, lalu atribut
-opsional `zone`, `tableId`, `seat`, `animation`, `lightformer`, dan `intensity`.
-
-```json
-{
-  "id": "chair_01a",
-  "type": "chair",
-  "model": "chair.glb",
-  "position": [-7.91, 0, 1.89],
-  "rotation": [0, 0, 0],
-  "tableId": "table_01",
-  "seat": "a"
-}
-```
-
-- Meja: `table_01` … `table_09`.
-- Kursi: `chair_<nomor meja><huruf>` mis. `chair_01a`.
-- Lampu: `lamp_01` … `lamp_05`.
-- Karakter: `barista` dengan klip `idle`.
-
-### Menambah / memindah meja
-
-1. Ubah array `TABLES` di `scripts/generate-layout.mjs` (tambah entri dengan `chairs: 4` atau `5`).
-2. Jalankan `npm run layout:sync` lalu `npm test`.
-3. Validator akan menolak layout jika ada meja yang menghalangi lorong, kursi
-   terlalu jauh dari mejanya, ID duplikat, atau model tidak ada di katalog.
-
-### Validator & QR meja
-
-`src/data/sceneLayout.ts` mengekspor `CAFE_LAYOUT`, `validateLayout()`,
-`assertLayout()`, `objectsInAisle()`, `getTableChairs()`, `getTableById()`, dan
-`tableFromQuery()`. Validator mengecek ukuran ruangan, jumlah meja/kursi/lampu,
-lorong, batas ruangan, rotasi, katalog model, pencahayaan, dan audio.
-
-QR di meja memakai `?table=03` (juga menerima `3`, `table_3`, `table_03`).
-`tableFromQuery('03')` mengembalikan `table_03`, atau `null` untuk meja yang
-tidak ada. Saat parameter itu ada, scene menampilkan cincin cahaya berdenyut,
-point light, dan label **“Meja 03 · QR aktif”** di atas meja tersebut.
-
-Label meja tampil untuk **semua 10 meja** sekaligus. Tanpa token, labelnya
-hanya penanda (`T3 · QR aktif`). Saat halaman dibuka lewat QR/`?token=`,
-semua label jadi tombol (`T2 · Pesan`) yang langsung membuka panel pesanan
-meja itu; meja yang di-scan tetap paling terang (`T1 · Pesan di sini`).
-Token per meja untuk label ini dipasang di `src/data/tokens.ts` (API DineFlow
-menyembunyikan `qrCode` dari pengunjung), jadi ganti token cukup di satu file.
-
-### Pesanan mandiri
-
-Format QR meja (cukup token saja, tanpa mapping angka):
-
-```text
-https://3-d-resto-dine-flow.vercel.app/?token=<qr_code_dineflow>
-```
-
-- `token=...` → `tables.qr_code` DineFlow, di-resolve lewat `GET /api/tables/{token}`
-  untuk mendapat `tables.id` numerik dan nomor meja (`T1` → `table_01`,
-  otomatis menyorot meja di scene 3D).
-- Opsional `table=03` (juga `3`, `table_3`, `table_03`) bisa dipakai untuk
-  menimpa meja 3D yang disorot bila diperlukan.
-
-Menambahkan `&token=...` membuka panel pesanan mandiri:
-
-- daftar menu **langsung dari DineFlow** (`GET /api/menu-items`), lengkap dengan
-  pilihan varian untuk item yang memilikinya,
-- catatan opsional (dikirim ke semua item saat checkout),
-- estimasi subtotal & jumlah porsi,
-- tombol **Lanjut ke pembayaran** → QRIS dari DineFlow/Xendit,
-- polling status pembayaran otomatis sampai lunas / kedaluwarsa / gagal.
-
-Keranjang disimpan di `useOrderStore` (localStorage) dan otomatis dikosongkan
-saat pindah meja. Sesi QR berlaku **6 jam** (`ORDER_SESSION_MS`); tautan lama
-tidak lagi membuka panel setelah kedaluwarsa. Panel juga menyingkir otomatis
-saat walk atau kartu info zona terbuka agar tidak menutupi kontrolnya.
-
-## Integrasi DineFlow (QRIS)
-
-Semua panggilan API ada di `src/lib/orderApi.ts`. Base URL default:
-`https://dineflow.duckdns.org/api`, bisa dioverride lewat env di Vercel:
+Semua panggilan API dipusatkan di `src/lib/orderApi.ts`. Base URL default adalah `https://dineflow.duckdns.org/api` dan dapat diatur lewat environment variable:
 
 ```env
 VITE_DINEFLOW_API_URL=https://dineflow.duckdns.org/api
 ```
 
-Set `FRONTEND_URL=https://3-d-resto-dine-flow.vercel.app` di `.env` backend
-DineFlow (VPS) agar CORS mengizinkan origin ini. Untuk meniru mode demo lokal
-(offline / E2E), isi `VITE_DINEFLOW_API_URL=` kosong.
+- Set `FRONTEND_URL=https://3-d-resto-dine-flow.vercel.app` di `.env` backend DineFlow (VPS) agar CORS mengizinkan origin ini.
+- Untuk menjalankan **mode demo lokal** (tanpa server / offline / E2E), kosongkan `VITE_DINEFLOW_API_URL=`.
+- **Secret key & callback token Xendit** hanya boleh berada di backend DineFlow — jangan pernah dimasukkan ke variabel `VITE_*`.
 
-Alur self-order:
+### Format URL QR Meja
 
-1. `GET /api/menu-items` → katalog menu + varian.
-2. `GET /api/tables/{token}` → `tables.id` numerik.
-3. `POST /api/orders` dengan header `X-Device-Id` & `X-Idempotency-Key`:
-   ```json
-   {
-     "tableId": 1,
-     "items": [{ "menuItemId": 8, "quantity": 2, "note": "tanpa gula" }]
-   }
-   ```
-4. `POST /api/orders/{id}/checkout` → balas `qrContent` (QRIS Xendit), dirender
-   di panel dengan `QRCodeSVG`; **total final dihitung ulang server** (termasuk PPN).
-5. `GET /api/order-status/{orderNumber}` → polling status pesanan (mencakup
-   pembayaran QRIS **dan** tunai/bayar muka dari kasir); fallback ke
-   `GET /api/payments/{reference}/status`. Setelah lunas, panel menampilkan
-   nota pesanan (daftar item, total, metode bayar) dari respons DineFlow dan
-   terus memantau `items[].status` (`baru` → `dimasak` → `siap` → `diantar`)
-   supaya pelanggan melihat progres dapur secara langsung.
-
-Secret key & callback token Xendit tetap hanya di backend DineFlow (VPS),
-**jangan** pernah masuk variabel `VITE_*`.
-
-### Render scene dari layout
-
-`src/three/scene/Cafe.tsx` membangun shell ruangan 20 × 12 m (dinding utara &
-barat penuh, dinding selatan & timur dipotong rendah agar interior terlihat),
-lalu merender seluruh objek layout. `LayoutModel.tsx` memuat setiap GLB sekali
-dan menggabungkan objek dengan model sama menjadi satu `InstancedMesh` per
-primitive — 42 kursi tetap murah. Material GLB diberi nama (`oak`, `leather`,
-`marble`, `brass`, `steel`, `plaster`, `ceramic`) lalu ditimpa tekstur WebP
-bersama di `cafeMaterials.ts`. Barista adalah satu-satunya model beranimasi
-(`Idle`).
-
-## 5 parameter yang paling mudah diubah
-
-Semua ada di `src/config/scene.ts`:
-
-1. **Warna** — `PALETTE` (dinding, kayu, lantai, lampu, karamel).
-2. **Intensitas cahaya** — `LIGHTING` (`sunIntensity`, `ambientIntensity`, `lampIntensity`, `exposure`).
-3. **Durasi intro** — `INTRO.duration` (detik), plus `overlayAt` & `lampsOnAt`.
-4. **Jumlah partikel** — `PARTICLES.steamPerCup`, `PARTICLES.dust`, `PARTICLES.steamSpeed`.
-5. **Batas FPS adaptif** — `PERFORMANCE.downgradeFps`, `downgradeMs`, `cooldownMs`.
-
-Tinggi area scroll hero diatur oleh `SCROLL.heroHeightVh` (480 = sekitar lima layar; makin besar, makin panjang perjalanan tur).
-
-## Aset 3D, tekstur, dan audio
-
-Semua aset di `public/` dihasilkan oleh skrip, bukan file eksternal:
-
-```powershell
-npm run assets          # tekstur + GLB + audio + verifikasi
-npm run assets:models   # 24 GLB Draco (maks. 2.000 tri per model)
-npm run assets:textures # 28 WebP PBR 512×512 (albedo/normal/roughness/metallic)
-npm run assets:audio    # cafe_ambience.mp3 orisinal
-npm run assets:verify   # cek Draco, animasi Idle, jumlah file, dan budget ukuran
+```text
+https://3-d-resto-dine-flow.vercel.app/?token=<qr_code_dineflow>
 ```
 
-- Model dibangun di `scripts/build-models.mjs` dengan `@gltf-transform` dan
-  dikompresi Draco. Decoder lokal ada di `public/draco/`.
-- Tekstur dibuat di `scripts/build-textures.mjs`; normal map dihaluskan agar
-  dinding tidak terlihat seperti noise.
-- Audio ambience disintesis di `scripts/build-audio.mjs` dari noise + nada
-  lembut kafe, lalu di-encode MP3 memakai `@breezystack/lamejs`.
-- Budget verifikasi: 2.000 tri/model, total GLB 3 MB, tekstur 4 MB, audio 1,5 MB.
+- `token` → `tables.qr_code` DineFlow, di-resolve ke `tables.id` dan nomor meja (`T1`–`T10`).
+- Opsional `?table=03` (menerima `3`, `table_3`, atau `table_03`) untuk menyorot meja tertentu secara manual.
+- Pemetaan token per meja untuk tombol label semua meja ada di `src/data/tokens.ts` (karena API publik menyembunyikan `qrCode`).
 
-Jika menambah/mengubah model, tambahkan entri di `src/data/modelCatalog.json`
-(melalui generator model) agar validator layout mengenali `model` baru.
+### Alur API Self-Order
 
-## Fallback gambar
+1. `GET /api/menu-items` → katalog menu & varian terbaru.
+2. `GET /api/tables/{token}` → `tables.id` numerik & nomor meja.
+3. `POST /api/orders` (dengan header `X-Device-Id` & `X-Idempotency-Key`) → membuat pesanan baru.
+4. `POST /api/orders/{id}/checkout` → mengembalikan `qrContent` QRIS Xendit & total final (termasuk PPN).
+5. `GET /api/order-status/{orderNumber}` (fallback ke `GET /api/payments/{reference}/status`) → polling status bayar dan progres dapur per item.
 
-`src/components/Fallback.tsx` punya konstanta:
+## Layout & Aset Prosedural
 
-```ts
-const FALLBACK_IMAGE: string | null = null
-```
+- **Layout (20 × 12 m):** Sumber kebenaran ada di `scripts/generate-layout.mjs` yang menulis `src/data/cafe_hero.json` dan `public/scene/cafe_hero.json`. Lorong utama selebar 2 m (z −1…+1) dijaga bebas halangan oleh validator di `src/data/sceneLayout.ts`.
+- **Aset 3D:** Seluruh model (`build-models.mjs`), tekstur (`build-textures.mjs`), dan audio (`build-audio.mjs`) dibangun tanpa file eksternal dengan batas verifikasi: maks. 2.000 tri/model, total GLB 3 MB, tekstur 4 MB, dan audio 1,5 MB.
+- **Konfigurasi cepat (`src/config/scene.ts`):** ubah `PALETTE`, `LIGHTING`, `INTRO`, `PARTICLES`, `PERFORMANCE`, dan `SCROLL.heroHeightVh` di satu tempat.
 
-- `null` → poster CSS gradient krem → cokelat dengan judul, deskripsi, dan CTA
-  menu yang sama seperti hero 3D; tombol **Nyalakan 3D** muncul bila pengguna
-  sendiri yang mematikan 3D.
-- Isi dengan `'/fallback-hero.webp'` → memakai gambar tersebut (otomatis kembali ke poster CSS bila gambar gagal dimuat).
-
-Fallback tampil jika WebGL tidak tersedia, tombol **Matikan 3D** ditekan, atau renderer gagal (Error Boundary).
-
-## Kontrol & aksesibilitas
+## Kontrol & Aksesibilitas
 
 | Aksi | Cara |
 | --- | --- |
 | Putar / zoom tampak penuh | Seret & scroll pada adegan (orbit) |
 | Tur 4 area | Gulir halaman, tombol **Tur 4 area**, atau `1`–`4` |
 | Kembali ke tampak penuh | Tombol **Kembali ke tampak penuh** atau `0` |
-| Mode jalan kaki (first person) | Tombol **🚶 Jelajahi Resto** / **Jelajah kaki**, atau `F` |
-| Gerak saat walk | `WASD` / panah; `Shift` untuk lari |
-| Walk di HP | Joystick kiri untuk gerak, geser layar untuk melihat |
-| Lihat sekitar saat walk | Desktop: klik adegan untuk mengunci pointer, gerakkan mouse |
+| Mode jalan kaki (first-person) | Tombol **Jelajahi Resto** / **Jelajah kaki**, atau `F` |
+| Gerak saat walk | `WASD` / panah; `Shift` untuk lari (HP: joystick kiri + geser layar) |
 | Keluar walk | `Esc` atau tombol **Keluar** |
 | Siang / malam | Tombol ☀️/🌙 atau `N` |
-| Lightformer rect / circle | Tombol **💡 Cahaya**, lalu nyalakan/matikan switch-nya |
-| Musik ambience on/off | Tombol 🔊, atau `M` |
+| Lightformer rect / circle | Tombol **💡 Cahaya** |
+| Musik ambience on/off | Tombol 🔊 atau `M` |
 | Jeda / lanjut animasi | Tombol atau `P` |
-| Matikan / nyalakan 3D | Tombol atau `3` (diingat di localStorage) |
+| Matikan / nyalakan 3D | Tombol atau `3` (tersimpan di `localStorage`) |
 | Gyroscope saat walk | Tombol **📱 Gyro** (perangkat sentuh) atau `G` |
-| Buka QR meja | `?table=03` pada URL |
+| Buka QR meja | `?token=<qr_code>` atau `?table=03` pada URL |
 
-- Teks hero adalah HTML asli (bukan di dalam canvas), dengan scrim gradient untuk kontras.
-- Tur scroll memakai hero setinggi **480svh** dengan panggung `sticky`; kamera
-  berpindah antarzona, lalu kembali ke tampak penuh di akhir.
-- Pin zona baru muncul setelah hero mulai di-scroll agar tidak menutupi teks;
-  tombol area di bagian bawah tetap selalu tersedia.
-- Di perangkat sentuh, kontrol sekunder (jeda, siang/malam, musik, 3D,
-  lightformer) diringkas ke panel **⚙️**; tombol walk dan gyro tetap di luar
-  panel. Gyro hanya muncul saat walk dan menggerakkan pandangan bersama
-  drag-look.
-- Walk mode memakai `PointerLockControls` + collision AABB murni
-  (`src/three/walk/collision.ts`): pemain tidak bisa menembus meja, kursi, bar,
-  atau dapur, dan dibatasi di dalam ruangan.
-- `prefers-reduced-motion`: intro dilewati, transisi kamera dipercepat,
-  parallax & partikel dikurangi, kualitas diturunkan.
-- Canvas punya `role="img"` + `aria-label`; kontrol punya `aria-pressed` dan `aria-keyshortcuts`.
-- Kartu info zona adalah dialog dengan fokus awal, focus trap Tab, Escape untuk
-  menutup, dan fokus kembali ke tombol area pemicu.
-- Render berhenti saat hero keluar viewport (`IntersectionObserver` + `frameloop='never'`).
+## Verifikasi
 
-## Performa
-
-- `three` dimuat lewat `React.lazy`, jadi tidak masuk bundle awal.
-- Objek layout yang berulang dirender sebagai `InstancedMesh` per primitive;
-  barista saja yang memakai skinned mesh beranimasi.
-- Semua GLB memakai Draco dan tanpa tekstur tertanam; 28 tekstur WebP dipakai
-  bersama oleh seluruh objek.
-- Device pixel ratio maksimal 2 (1 di tier low).
-- Tiga tier kualitas otomatis: `low` / `medium` / `high` (`src/lib/quality.ts`), turun bila FPS < 40 selama 2 detik, naik bila FPS > 57 selama 12 detik (dengan cooldown 5 detik).
-- Tanpa CDN/HDRI eksternal: environment memakai `Lightformer`, font di-self-host via `@fontsource`.
-- Target: JS awal < 300 KB gzip; scene 3D dimuat terpisah.
-- Panel debug: tambahkan `?debug` pada URL untuk melihat FPS, tier, dan draw call.
-
-## Struktur folder
-
-```
-src/
-├─ components/     UI DOM (overlay, loader, fallback, kontrol, info, menu, audio, debug)
-├─ config/         scene.ts — semua konstanta & teks yang mudah diubah
-├─ data/           menu, cafe_hero.json (layout), sceneLayout.ts, katalog model, zona
-├─ hooks/          WebGL, reduced-motion, tier, visibility, gyro
-├─ lib/            fps, quality, math, scroll state, gsap
-├─ store/          Zustand (fase, tier, flag UI, kamera, QR meja)
-├─ three/
-│  ├─ hero/        HeroScene3D + AdaptiveQuality
-│  ├─ camera/      CameraRig + jalur kamera/intro/tur
-│  ├─ scene/       Cafe, LayoutModel (instancing), cafeMaterials (PBR)
-│  ├─ walk/        WalkControls + collision AABB
-│  └─ fx/          Steam, DustLight, LightShafts, Effects
-├─ styles/         Tailwind 4 + token desain
-├─ types/          tipe bersama
-├─ App.tsx
-└─ main.tsx
-```
-
-Aset hasil generate (jangan diedit manual):
-
-```
-public/
-├─ models/     24 GLB Draco + manifest.json
-├─ textures/   28 WebP PBR + manifest.json
-├─ audio/      cafe_ambience.mp3 + manifest.json
-├─ draco/      decoder lokal
-└─ scene/      cafe_hero.json (salinan layout)
+```powershell
+cd kafe-3d-hero
+npm run build           # tsc -b + vite build
+npm run lint            # oxlint
+npm test                # vitest run
+npm run test:e2e        # playwright test
+npm run assets:verify   # validasi Draco, animasi Idle, dan budget ukuran aset
 ```
 
 ## Deploy
 
-Front-end statis: `npm run build` lalu unggah `dist/` ke Vercel, Netlify, atau hosting statis lain. Pastikan header cache panjang untuk `/assets/*` dan `immutable` untuk file ber-hash.
+Proyek ini adalah frontend statis: jalankan `npm run build` lalu deploy folder `dist/` ke Vercel, Netlify, atau hosting statis lain. Pastikan header cache panjang diterapkan untuk `/assets/*` (`immutable` untuk file ber-hash) dan set environment variable `VITE_DINEFLOW_API_URL` sesuai URL backend produksi.
+
+## Lisensi
+
+Dirilis di bawah [MIT License](https://github.com/fadhilfaith48/3D-Kafe-DineFlow/blob/main/LICENSE).
+Copyright (c) 2026 Fadhil Faith Al Abrisam Dewanto.
+
+## Kredit
+
+Dibuat oleh **fadhilfaith48** — [github.com/fadhilfaith48/3D-Kafe-DineFlow](https://github.com/fadhilfaith48/3D-Kafe-DineFlow).
+Bagian dari ekosistem [DineFlow POS](https://github.com/fadhilfaith48/dineflow-pos) · Tugas PKL Rekayasa Perangkat Lunak, SMKN 1 Mejayan.
