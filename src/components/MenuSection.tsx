@@ -1,9 +1,10 @@
 import { Search, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { filterMenuItems, formatRupiah } from '../data/menu'
+import { useEffect, useMemo, useRef } from 'react'
+import { MENU_ITEM_FALLBACK_DESCRIPTION, filterMenuItems, formatRupiah } from '../data/menu'
 import { gsap } from '../lib/gsap'
 import { useHeroStore } from '../store/useHeroStore'
 import { useMenuStore } from '../store/useMenuStore'
+import { useOrderStore } from '../store/useOrderStore'
 
 /**
  * Bagian menu tujuan scroll kamera. Kartu muncul bertahap
@@ -14,7 +15,12 @@ export function MenuSection() {
   const inputRef = useRef<HTMLInputElement>(null)
   const reducedMotion = useHeroStore((state) => state.reducedMotion)
   const menu = useMenuStore((state) => state.items)
-  const [query, setQuery] = useState('')
+  // Query tinggal di useMenuStore agar kata yang sama menyaring panel pesanan.
+  const query = useMenuStore((state) => state.query)
+  const setQuery = useMenuStore((state) => state.setQuery)
+  const orderMode = useOrderStore((state) => state.mode)
+  const setHighlightedItemId = useOrderStore((state) => state.setHighlightedItemId)
+  const setPanelCollapsed = useOrderStore((state) => state.setPanelCollapsed)
 
   const trimmedQuery = query.trim()
   const filteredMenu = useMemo(() => filterMenuItems(menu, query), [menu, query])
@@ -22,6 +28,16 @@ export function MenuSection() {
   const clearSearch = () => {
     setQuery('')
     inputRef.current?.focus()
+  }
+
+  // Bawa item yang dipilih ke panel pesanan QR: panel dibuka, itemnya
+  // disorot panel, dan halaman kembali ke hero tempat panel berada.
+  const pesanItem = (itemId: number) => {
+    setHighlightedItemId(itemId)
+    setPanelCollapsed(false)
+    document.getElementById('hero')?.scrollIntoView({
+      behavior: reducedMotion ? 'auto' : 'smooth',
+    })
   }
 
   useEffect(() => {
@@ -94,7 +110,7 @@ export function MenuSection() {
               className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-text-secondary"
             />
             <label htmlFor="menu-search" className="sr-only">
-              Cari menu berdasarkan nama atau deskripsi
+              Cari menu berdasarkan nama, kode, deskripsi, atau varian
             </label>
             <input
               id="menu-search"
@@ -105,7 +121,7 @@ export function MenuSection() {
               onKeyDown={(event) => {
                 if (event.key === 'Escape') clearSearch()
               }}
-              placeholder="Cari menu... mis. nasi goreng, es teh"
+              placeholder="Cari menu... mis. nasi goreng, #M03, besar"
               autoComplete="off"
               className="w-full rounded-xl border border-border-subtle bg-bg-surface py-2.5 pr-10 pl-10 text-sm text-text-primary shadow-card transition placeholder:text-text-secondary/60 hover:border-accent-primary/40 focus:border-accent-primary focus:outline-none"
             />
@@ -145,22 +161,36 @@ export function MenuSection() {
                     </span>
                   </div>
                   <p className="mt-2.5 text-sm leading-relaxed text-text-secondary">
-                    {item.description || 'Tersedia untuk pemesanan mandiri.'}
+                    {item.description?.trim()
+                      ? item.description
+                      : MENU_ITEM_FALLBACK_DESCRIPTION}
                   </p>
                 </div>
-                <div className="mt-6 flex items-baseline justify-between gap-2">
+                <div className="mt-6 flex items-center justify-between gap-2">
                   <p className="font-num text-lg font-semibold text-accent-primary">
                     {formatRupiah(item.price)}
                   </p>
-                  {!item.available ? (
-                    <span className="rounded-full bg-status-danger/15 px-2.5 py-0.5 text-[11px] font-bold text-status-danger uppercase">
-                      Habis
-                    </span>
-                  ) : item.variants.length > 0 ? (
-                    <span className="text-[11px] font-medium text-text-secondary">
-                      {item.variants.length} varian
-                    </span>
-                  ) : null}
+                  <div className="flex shrink-0 items-center gap-2">
+                    {!item.available ? (
+                      <span className="rounded-full bg-status-danger/15 px-2.5 py-0.5 text-[11px] font-bold text-status-danger uppercase">
+                        Habis
+                      </span>
+                    ) : item.variants.length > 0 ? (
+                      <span className="text-[11px] font-medium text-text-secondary">
+                        {item.variants.length} varian
+                      </span>
+                    ) : null}
+                    {orderMode === 'selfOrder' && item.available ? (
+                      <button
+                        type="button"
+                        onClick={() => pesanItem(item.id)}
+                        aria-label={`Pesan ${item.name} lewat panel pesanan`}
+                        className="rounded-lg bg-accent-primary px-3 py-1.5 text-xs font-semibold text-text-on-accent transition hover:bg-accent-primary-hover focus-visible:outline-offset-2"
+                      >
+                        Pesan
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
               </li>
             ))}

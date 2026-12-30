@@ -32,6 +32,12 @@ interface OrderState {
   note: string
   /** Panel pesanan dikecilkan jadi tombol kecil. */
   panelCollapsed: boolean
+  /**
+   * ID item menu yang baru saja dipilih dari daftar menu (#menu) untuk
+   * disorot di panel pesanan. Sementara (tidak disimpan persisten) dan
+   * dibersihkan panel setelah beberapa detik.
+   */
+  highlightedItemId: number | null
   /** Set mode dan data QR (jika ada) */
   setMode: (mode: InteractionMode) => void
   setTableInfo: (tableId: string | null, token: string | null) => void
@@ -41,6 +47,7 @@ interface OrderState {
   expireSession: (now?: number) => void
   setNote: (note: string) => void
   setPanelCollapsed: (collapsed: boolean) => void
+  setHighlightedItemId: (id: number | null) => void
   /** Buka panel self-order dari sorotan meja 3D. */
   openOrderPanel: () => void
   /** Tambah satu porsi menu. */
@@ -64,6 +71,7 @@ export const useOrderStore = create<OrderState>()(
       cart: {},
       note: '',
       panelCollapsed: false,
+      highlightedItemId: null,
       setMode: (mode) => set({ mode }),
       setTableInfo: (tableId, token) =>
         set((state) => ({
@@ -73,7 +81,9 @@ export const useOrderStore = create<OrderState>()(
           dineflowTableNumber: state.tableToken === token ? state.dineflowTableNumber : null,
           sessionAt: tableId ? Date.now() : null,
           // Pindah meja = keranjang lama tidak berlaku lagi.
-          ...(state.tableId !== tableId ? { cart: {}, note: '', panelCollapsed: false } : {}),
+          ...(state.tableId !== tableId
+            ? { cart: {}, note: '', panelCollapsed: false, highlightedItemId: null }
+            : {}),
         })),
       setDineflowTable: (id, number) =>
         set({ dineflowTableId: id, dineflowTableNumber: number }),
@@ -91,10 +101,12 @@ export const useOrderStore = create<OrderState>()(
           cart: {},
           note: '',
           panelCollapsed: false,
+          highlightedItemId: null,
         })
       },
       setNote: (note) => set({ note }),
       setPanelCollapsed: (collapsed) => set({ panelCollapsed: collapsed }),
+      setHighlightedItemId: (id) => set({ highlightedItemId: id }),
       openOrderPanel: () => set({ mode: 'selfOrder', panelCollapsed: false }),
       addItem: (menuId) =>
         set((state) => ({

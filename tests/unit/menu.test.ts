@@ -65,6 +65,42 @@ describe('katalog menu DineFlow', () => {
     )
   })
 
+  it('mencari berdasarkan kode menu dengan atau tanpa tanda #', () => {
+    expect(filterMenuItems(FALLBACK_MENU_ITEMS, '#M03').map((item) => item.name)).toEqual([
+      'Mie Ayam',
+    ])
+    expect(filterMenuItems(FALLBACK_MENU_ITEMS, 'm11').map((item) => item.name)).toEqual([
+      'Es Kelapa Muda',
+    ])
+  })
+
+  it('mencari berdasarkan nama varian', () => {
+    // Varian "Besar" ada di Mie Ayam (#M03) dan Es Jeruk (#M09).
+    expect(filterMenuItems(FALLBACK_MENU_ITEMS, 'besar').map((item) => item.code)).toEqual([
+      '#M03',
+      '#M09',
+    ])
+    // Varian "+ telur" hanya ada di Tahu tek (#M20).
+    expect(filterMenuItems(FALLBACK_MENU_ITEMS, '+ telur').map((item) => item.code)).toEqual([
+      '#M20',
+    ])
+  })
+
+  it('mencari teks pengganti deskripsi kosong seperti yang tampil di kartu', () => {
+    // Item berdeskripsi null (#M08, #M09, #M11, #M12, #M13, #M15, #M16)
+    // menampilkan "Tersedia untuk pemesanan mandiri." sehingga teks itu bisa dicari.
+    const results = filterMenuItems(FALLBACK_MENU_ITEMS, 'tersedia untuk pemesanan mandiri')
+    expect(results.map((item) => item.code)).toEqual([
+      '#M08',
+      '#M09',
+      '#M11',
+      '#M12',
+      '#M13',
+      '#M15',
+      '#M16',
+    ])
+  })
+
   it('tidak error pada deskripsi null dan mengembalikan kosong bila tak cocok', () => {
     // Es Teh Manis (#M08) berdeskripsi null; tetap ditemukan lewat nama.
     const byName = filterMenuItems(FALLBACK_MENU_ITEMS, 'es teh')

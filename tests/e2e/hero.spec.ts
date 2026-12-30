@@ -13,7 +13,9 @@ test('pencarian menu menyaring berdasarkan nama dan deskripsi', async ({ page })
   await page.goto('/')
   await page.locator('#menu-search').scrollIntoViewIfNeeded()
 
-  const search = page.getByLabel(/cari menu berdasarkan nama atau deskripsi/i)
+  const search = page.getByLabel(
+    /cari menu berdasarkan nama, kode, deskripsi, atau varian/i,
+  )
   await expect(search).toBeVisible()
   await expect(page.locator('#menu li[data-card]')).toHaveCount(20)
 
@@ -25,6 +27,15 @@ test('pencarian menu menyaring berdasarkan nama dan deskripsi', async ({ page })
   await expect(page.locator('#menu')).not.toContainText('Kopi Hitam')
   await expect(page.getByText(/2 menu untuk “bumbu kacang”/i)).toBeVisible()
 
+  // Kode menu dan nama varian ikut bisa dicari.
+  await search.fill('#M03')
+  await expect(page.locator('#menu li[data-card]')).toHaveCount(1)
+  await expect(page.locator('#menu')).toContainText('Mie Ayam')
+
+  await search.fill('besar')
+  await expect(page.locator('#menu li[data-card]')).toHaveCount(2)
+  await expect(page.locator('#menu')).toContainText('Es Jeruk')
+
   // Kata yang tidak cocok menampilkan keadaan kosong dan tombol reset.
   await search.fill('rendang')
   await expect(page.locator('#menu li[data-card]')).toHaveCount(0)
@@ -33,6 +44,44 @@ test('pencarian menu menyaring berdasarkan nama dan deskripsi', async ({ page })
   await page.getByRole('button', { name: /reset pencarian/i }).click()
   await expect(search).toHaveValue('')
   await expect(page.locator('#menu li[data-card]')).toHaveCount(20)
+})
+
+test('panel pesanan mencari menu dan kartu menu menghubungkan ke panel', async ({
+  page,
+}) => {
+  await page.goto('/?table=03&token=demo')
+
+  const panel = page.getByRole('region', { name: /pesanan meja 03/i })
+  await expect(panel).toBeVisible()
+
+  // Panel QR memakai pencarian yang sama: "besar" adalah nama varian.
+  const panelSearch = panel.getByLabel(
+    /cari menu berdasarkan nama, kode, deskripsi, atau varian/i,
+  )
+  await expect(panelSearch).toBeVisible()
+  await panelSearch.fill('besar')
+  await expect(panel.locator('[data-menu-item-id]')).toHaveCount(2)
+
+  await panelSearch.fill('tidakada123')
+  await expect(panel.getByText(/tidak ada menu yang cocok/i)).toBeVisible()
+  await panel.getByRole('button', { name: /reset pencarian/i }).click()
+  await expect(panelSearch).toHaveValue('')
+  await expect(panel.locator('[data-menu-item-id]')).toHaveCount(20)
+
+  // Kartu di #menu: tombol Pesan membuka panel dan menyorot item yang sama.
+  await page.locator('#menu-search').scrollIntoViewIfNeeded()
+  const menuSearch = page.locator('#menu-search')
+  await menuSearch.fill('kopi')
+  await expect(page.locator('#menu li[data-card]')).toHaveCount(1)
+
+  await page
+    .getByRole('button', { name: /pesan kopi hitam lewat panel pesanan/i })
+    .click()
+
+  await expect(panel).toBeVisible({ timeout: 15_000 })
+  const highlighted = panel.locator('[data-menu-item-id="12"]')
+  await expect(highlighted).toBeVisible()
+  await expect(highlighted).toHaveClass(/ring-2/)
 })
 
 test('fallback tampil saat 3D dimatikan', async ({ page }) => {

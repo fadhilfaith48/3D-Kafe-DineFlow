@@ -130,14 +130,19 @@ export const formatRupiah = (value: number) =>
     maximumFractionDigits: 0,
   }).format(value)
 
+/** Teks pengganti yang ditampilkan kartu menu saat deskripsi item kosong. */
+export const MENU_ITEM_FALLBACK_DESCRIPTION = 'Tersedia untuk pemesanan mandiri.'
+
 /**
- * Saring item menu berdasarkan nama dan deskripsi.
+ * Saring item menu berdasarkan teks yang tampil di katalog: nama, kode
+ * (mis. `#M03`), deskripsi (termasuk teks pengganti saat deskripsi kosong),
+ * dan nama varian (mis. `Besar`, `+ telur`).
  *
  * Pencarian dilakukan langsung saat pengguna mengetik: hasil kosong
  * berarti semua item tampil. Setiap kata pada query harus ditemukan
- * (tidak peka huruf besar/kecil) pada nama atau deskripsi item, sehingga
+ * (tidak peka huruf besar/kecil) pada salah satu teks di atas, sehingga
  * urutan kata tidak penting — mis. "kacang bumbu" tetap menemukan item
- * berdeskripsi "bumbu kacang". Deskripsi `null` dianggap kosong.
+ * berdeskripsi "bumbu kacang".
  */
 export function filterMenuItems(items: MenuItem[], query: string): MenuItem[] {
   const normalized = query.trim().toLowerCase()
@@ -145,7 +150,12 @@ export function filterMenuItems(items: MenuItem[], query: string): MenuItem[] {
 
   const tokens = normalized.split(/\s+/u)
   return items.filter((item) => {
-    const haystack = `${item.name} ${item.description ?? ''}`.toLowerCase()
+    const description = item.description?.trim()
+      ? item.description
+      : MENU_ITEM_FALLBACK_DESCRIPTION
+    const variantNames = item.variants.map((variant) => variant.name).join(' ')
+    const haystack =
+      `${item.name} ${item.code} ${description} ${variantNames}`.toLowerCase()
     return tokens.every((token) => haystack.includes(token))
   })
 }

@@ -1,7 +1,7 @@
-import { Check, Minus, Plus, QrCode, ReceiptText, RefreshCw, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Check, Minus, Plus, QrCode, ReceiptText, RefreshCw, Search, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import { cartKey, defaultVariant, formatRupiah, unitPrice } from '../data/menu'
+import { cartKey, defaultVariant, filterMenuItems, formatRupiah, unitPrice } from '../data/menu'
 import { cartTotals } from '../lib/cart'
 import {
   KITCHEN_STAGES,
@@ -61,9 +61,17 @@ export function OrderPanel() {
   const clearCart = useOrderStore((state) => state.clearCart)
   const collapsed = useOrderStore((state) => state.panelCollapsed)
   const setCollapsed = useOrderStore((state) => state.setPanelCollapsed)
+  const highlightedItemId = useOrderStore((state) => state.highlightedItemId)
+  const setHighlightedItemId = useOrderStore((state) => state.setHighlightedItemId)
   const heroMode = useHeroStore((state) => state.mode)
   const infoOpen = useHeroStore((state) => state.infoOpen)
+  const reducedMotion = useHeroStore((state) => state.reducedMotion)
   const menu = useMenuStore((state) => state.items)
+  // Kata pencarian yang sama dengan daftar menu #menu (useMenuStore).
+  const menuQuery = useMenuStore((state) => state.query)
+  const setMenuQuery = useMenuStore((state) => state.setQuery)
+  const menuSearchRef = useRef<HTMLInputElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
   const [variants, setVariants] = useState<Record<number, number>>({})
   const [checkout, setCheckout] = useState<CheckoutState>('idle')
   const [result, setResult] = useState<OrderResult | null>(null)
@@ -72,6 +80,17 @@ export function OrderPanel() {
   const [statusTick, setStatusTick] = useState(0)
   const [checking, setChecking] = useState(false)
   const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null)
+
+  const trimmedMenuQuery = menuQuery.trim()
+  const filteredMenu = useMemo(
+    () => filterMenuItems(menu, menuQuery),
+    [menu, menuQuery],
+  )
+
+  const clearMenuSearch = () => {
+    setMenuQuery('')
+    menuSearchRef.current?.focus()
+  }
 
   // Walk dan kartu info zona memiliki kontrol sendiri; jangan biarkan panel
   // pesanan menutupi joystick atau kartu tersebut.
@@ -121,6 +140,49 @@ export function OrderPanel() {
       window.clearInterval(timer)
     }
   }, [checkout, result, hiddenByCamera, statusTick])
+
+  // Item yang dipilih dari daftar menu (#menu) disorot di sini: gulir daftar
+  // panel ke itemnya, lalu sorotan dibersihkan setelah beberapa detik. Item
+  // selalu ada di daftar terfilter karena kata pencarian kedua tempat sama.
+  useEffect(() => {
+    if (
+      highlightedItemId === null ||
+      collapsed ||
+      hiddenByCamera ||
+      checkout !== 'idle'
+    ) {
+      return
+    }
+
+    const container = listRef.current
+    const target = container?.querySelector<HTMLElement>(
+      `[data-menu-item-id="${highlightedItemId}"]`,
+    )
+    if (container && target) {
+      const containerRect = container.getBoundingClientRect()
+      const targetRect = target.getBoundingClientRect()
+      const top =
+        container.scrollTop +
+        (targetRect.top - containerRect.top) -
+        container.clientHeight / 2 +
+        targetRect.height / 2
+      container.scrollTo({
+        top: Math.max(0, top),
+        behavior: reducedMotion ? 'auto' : 'smooth',
+      })
+    }
+
+    const timer = window.setTimeout(() => setHighlightedItemId(null), 5000)
+    return () => window.clearTimeout(timer)
+  }, [
+    highlightedItemId,
+    collapsed,
+    hiddenByCamera,
+    checkout,
+    menu,
+    reducedMotion,
+    setHighlightedItemId,
+  ])
 
   const paymentMethodLabel = (method?: string) => {
     const value = (method ?? '').toLowerCase()
@@ -189,6 +251,7 @@ export function OrderPanel() {
     setResult(null)
     setOrderStatus(null)
     setError('')
+    setMenuQuery('')
   }
 
   const close = () => {
@@ -465,7 +528,50 @@ export function OrderPanel() {
         </div>
       ) : (
         <>
-          <div className="flex-1 overflow-y-auto overscroll-contain bg-bg-secondary px-3 py-3">
+          <div className="border-b border-border-subtle bg-bg-surface px-3 py-3">
+            <div className="relative">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-text-secondary"
+              />
+              <label htmlFor="order-menu-search" className="sr-only">
+                Cari menu berdasarkan nama, kode, deskripsi, atau varian
+              </label>
+              <input
+                id="order-menu-search"
+                ref={menuSearchRef}
+                type="text"
+                value={menuQuery}
+                onChange={(event) => setMenuQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') clearMenuSearch()
+                }}
+                placeholder="Cari menu... mis. nasi goreng, #M03, besar"
+                autoComplete="off"
+                className="w-full rounded-xl border border-border-subtle bg-bg-surface py-2 pr-9 pl-9 text-xs text-text-primary shadow-card transition placeholder:text-text-secondary/60 hover:border-accent-primary/40 focus:border-accent-primary focus:outline-none"
+              />
+              {menuQuery ? (
+                <button
+                  type="button"
+                  onClick={clearMenuSearch}
+                  aria-label="Hapus pencarian"
+                  className="absolute top-1/2 right-1.5 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-lg text-text-secondary transition hover:bg-accent-tint hover:text-accent-primary focus-visible:outline-offset-2"
+                >
+                  <X aria-hidden="true" className="h-3.5 w-3.5" />
+                </button>
+              ) : null}
+            </div>
+            {trimmedMenuQuery ? (
+              <p aria-live="polite" className="mt-2 text-[10px] text-text-secondary">
+                {filteredMenu.length} menu untuk “{trimmedMenuQuery}”
+              </p>
+            ) : null}
+          </div>
+
+          <div
+            ref={listRef}
+            className="flex-1 overflow-y-auto overscroll-contain bg-bg-secondary px-3 py-3"
+          >
             {!tableReady ? (
               <p
                 role="alert"
@@ -475,7 +581,7 @@ export function OrderPanel() {
               </p>
             ) : null}
             <ul className="space-y-2">
-              {menu.map((item) => {
+              {filteredMenu.map((item) => {
                 const available = item.available
                 const itemVariants = item.variants.filter((variant) => variant.available)
                 const chosen = variantFor(item.id, menu)
@@ -486,10 +592,13 @@ export function OrderPanel() {
                 return (
                   <li
                     key={item.id}
+                    data-menu-item-id={item.id}
                     className={`rounded-xl border px-3 py-2.5 transition ${
-                      qty > 0
-                        ? 'border-accent-primary/40 bg-accent-tint'
-                        : 'border-border-subtle bg-bg-surface hover:border-accent-primary/30'
+                      highlightedItemId === item.id
+                        ? 'border-accent-primary bg-accent-tint ring-2 ring-accent-primary/50'
+                        : qty > 0
+                          ? 'border-accent-primary/40 bg-accent-tint'
+                          : 'border-border-subtle bg-bg-surface hover:border-accent-primary/30'
                     } ${!available ? 'opacity-55' : ''}`}
                   >
                     <div className="flex items-center gap-3">
@@ -572,6 +681,24 @@ export function OrderPanel() {
                 )
               })}
             </ul>
+
+            {filteredMenu.length === 0 ? (
+              <div className="rounded-xl border border-border-subtle bg-bg-surface px-4 py-6 text-center shadow-card">
+                <p className="text-[13px] font-semibold text-text-primary">
+                  Tidak ada menu yang cocok
+                </p>
+                <p className="mt-1 text-[11px] leading-relaxed text-text-secondary">
+                  Tidak ditemukan menu untuk “{trimmedMenuQuery}”.
+                </p>
+                <button
+                  type="button"
+                  onClick={clearMenuSearch}
+                  className="mt-3 rounded-lg bg-accent-primary px-4 py-2 text-xs font-semibold text-text-on-accent transition hover:bg-accent-primary-hover focus-visible:outline-offset-2"
+                >
+                  Reset pencarian
+                </button>
+              </div>
+            ) : null}
 
             <label className="mt-3 block px-0.5">
               <span className="text-[10px] font-bold tracking-[0.16em] text-text-secondary uppercase">

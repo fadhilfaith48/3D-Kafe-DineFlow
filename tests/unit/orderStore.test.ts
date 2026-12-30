@@ -12,11 +12,20 @@ const reset = () => {
     sessionAt: null,
     cart: {},
     note: '',
+    highlightedItemId: null,
   })
 }
 
 describe('sesi QR di useOrderStore', () => {
   beforeEach(reset)
+
+  it('menyimpan dan membersihkan sorotan item panel pesanan', () => {
+    useOrderStore.getState().setHighlightedItemId(12)
+    expect(useOrderStore.getState().highlightedItemId).toBe(12)
+
+    useOrderStore.getState().setHighlightedItemId(null)
+    expect(useOrderStore.getState().highlightedItemId).toBeNull()
+  })
 
   it('tidak menghapus token saat sesi belum terisi (menunggu resolusi API)', () => {
     useOrderStore.getState().setTableInfo(null, 'g8cw3zrt')
