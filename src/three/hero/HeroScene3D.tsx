@@ -91,9 +91,9 @@ function Scene() {
   const tierConfig = TIERS[tier]
   const night = LIGHTING.night
 
-  const background = day ? '#22160F' : '#0B0704'
-  const fogNear = day ? 25 : 18
-  const fogFar = day ? 78 : 58
+  const background = day ? '#F5F7FA' : '#0F172A'
+  const fogNear = day ? 28 : 18
+  const fogFar = day ? 86 : 58
 
   return (
     <>
@@ -102,7 +102,7 @@ function Scene() {
 
       <ambientLight
         intensity={day ? LIGHTING.ambientIntensity : night.ambientIntensity}
-        color={day ? LIGHTING.ambientColor : '#FFC48A'}
+        color={day ? LIGHTING.ambientColor : '#93C5FD'}
       />
       <hemisphereLight
         args={[
@@ -132,8 +132,8 @@ function Scene() {
       {/* Cahaya pantul jendela & lorong (tanpa bayangan). */}
       {day ? (
         <>
-          <pointLight position={[-6.4, 3.2, 2.6]} intensity={38} distance={18} decay={2} color="#BFDFF5" />
-          <pointLight position={[4.2, 3.0, 3.2]} intensity={20} distance={16} decay={2} color="#FFC48A" />
+          <pointLight position={[-6.4, 3.2, 2.6]} intensity={36} distance={18} decay={2} color="#DBEAFE" />
+          <pointLight position={[4.2, 3.0, 3.2]} intensity={18} distance={16} decay={2} color="#F8FAFC" />
         </>
       ) : (
         <pointLight position={[0, 2.2, 0]} intensity={night.surfaceIntensity} distance={16} decay={2} color="#FFC48A" />

@@ -265,7 +265,7 @@ export function BaristaModel({
 
       {(hovered || greeting) && !reducedMotion ? (
         <Html position={[0, 2.05, 0]} center distanceFactor={10} zIndexRange={[20, 0]}>
-          <div className="pointer-events-none whitespace-nowrap rounded-full border border-lamp/60 bg-[#14100c]/92 px-3 py-1 text-[11px] font-semibold text-[#FFD9A8] shadow-lg">
+          <div className="pointer-events-none whitespace-nowrap rounded-full border border-accent-primary/40 bg-bg-surface/95 px-3 py-1 text-[11px] font-semibold text-text-primary shadow-dropdown">
             {greeting ? 'Halo! Selamat datang 👋' : 'Klik untuk menyapa'}
           </div>
         </Html>

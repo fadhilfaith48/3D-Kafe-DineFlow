@@ -145,7 +145,7 @@ function PendantLights() {
           intensity={intensity}
           distance={LIGHTING.lampDistance}
           decay={2}
-          color="#FFB066"
+          color={day ? '#F8FAFC' : '#FFD6A5'}
         />
       ))}
       {/* Cahaya isi ruangan lembut di malam hari. */}
@@ -204,17 +204,17 @@ function TableMarker({ table, active }: { table: SceneObject; active: boolean })
           type="button"
           onClick={openOrder}
           aria-label={`Pesan di ${label}`}
-          className={`pointer-events-auto whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[11px] font-semibold shadow-lg transition focus-visible:outline-offset-2 ${
+          className={`pointer-events-auto whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[11px] font-semibold shadow-dropdown transition focus-visible:outline-offset-2 ${
             active
-              ? 'border-lamp/60 bg-[#14100c]/92 text-[#FFD9A8] hover:border-lamp hover:bg-[#1f1711]'
-              : 'border-cream/30 bg-[#14100c]/80 text-[#FFD9A8]/85 hover:border-lamp/60 hover:text-[#FFD9A8]'
+              ? 'border-accent-primary bg-accent-primary text-text-on-accent hover:bg-accent-primary-hover'
+              : 'border-border-subtle bg-bg-surface/95 text-text-primary hover:border-accent-primary hover:bg-accent-tint hover:text-accent-primary'
           }`}
         >
-          {label} · {active ? 'Pesan di sini' : 'Pesan'}
+          <span className="font-num">{label}</span> · {active ? 'Pesan di sini' : 'Pesan'}
         </button>
       ) : (
-        <div className="pointer-events-none whitespace-nowrap rounded-full border border-lamp/60 bg-[#14100c]/90 px-3 py-1 text-[11px] font-semibold text-[#FFD9A8] shadow-lg">
-          {label} · QR aktif
+        <div className="pointer-events-none whitespace-nowrap rounded-full border border-accent-primary/40 bg-bg-surface/95 px-3 py-1 text-[11px] font-semibold text-accent-primary shadow-dropdown">
+          <span className="font-num">{label}</span> · QR aktif
         </div>
       )}
     </Html>
@@ -246,9 +246,9 @@ function ActiveGlow({ table }: { table: SceneObject }) {
       <mesh ref={ring} position={[x, tabletop, z]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.4, 0.5, 64]} />
         <meshBasicMaterial
-          color="#FFB066"
+          color="#2563EB"
           transparent
-          opacity={0.8}
+          opacity={0.85}
           depthWrite={false}
           toneMapped={false}
           side={THREE.DoubleSide}
@@ -257,9 +257,9 @@ function ActiveGlow({ table }: { table: SceneObject }) {
       <mesh position={[x, tabletop - 0.006, z]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[0.47, 48]} />
         <meshBasicMaterial
-          color="#FF9A3C"
+          color="#60A5FA"
           transparent
-          opacity={0.16}
+          opacity={0.18}
           depthWrite={false}
           toneMapped={false}
         />
@@ -269,7 +269,7 @@ function ActiveGlow({ table }: { table: SceneObject }) {
       <mesh ref={beam} position={[x, tabletop + 0.58, z]}>
         <cylinderGeometry args={[0.3, 0.46, 1.16, 32, 1, true]} />
         <meshBasicMaterial
-          color="#FFB066"
+          color="#60A5FA"
           transparent
           opacity={0.1}
           depthWrite={false}
@@ -285,7 +285,7 @@ function ActiveGlow({ table }: { table: SceneObject }) {
         intensity={2.2}
         distance={3.2}
         decay={2}
-        color="#FFB066"
+        color="#60A5FA"
       />
     </group>
   )

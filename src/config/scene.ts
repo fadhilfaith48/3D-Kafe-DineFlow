@@ -18,10 +18,10 @@ export const PALETTE = {
   wall: '#E6D2B8',
   wood: '#7A4A2B',
   floor: '#8A6244',
-  caramel: '#B5652F',
-  lamp: '#FFB066',
-  daylight: '#A9D6F5',
-  leaf: '#3F8A4F',
+  caramel: '#2563EB',
+  lamp: '#60A5FA',
+  daylight: '#DBEAFE',
+  leaf: '#16A34A',
   chalk: '#23302A',
   ceiling: '#F1E4D2',
   metal: '#3B3B40',
@@ -30,12 +30,12 @@ export const PALETTE = {
 } as const
 
 export const LIGHTING = {
-  sunIntensity: 3.4,
-  /** Netral 5600 K (bukan golden hour) agar mode siang terasa seperti siang. */
-  sunColor: '#FFEDE0',
+  sunIntensity: 3.2,
+  /** Studio daylight bersih selaras dengan tema terang DineFlow POS. */
+  sunColor: '#F8FAFC',
   sunPosition: [-10, 11, 8] as [number, number, number],
-  ambientIntensity: 0.85,
-  ambientColor: '#F2E7DC',
+  ambientIntensity: 0.9,
+  ambientColor: '#EFF6FF',
   /** Satu-satunya sumber bayangan. */
   lampIntensity: 22,
   lampDistance: 11,
