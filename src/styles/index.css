@@ -1,30 +1,64 @@
 @import 'tailwindcss';
 
-/* Token desain (Tailwind 4 memakai @theme, tanpa tailwind.config.js) */
+/* Token desain DineFlow POS (Tailwind 4 memakai @theme, tanpa tailwind.config.js) */
 @theme {
-  --color-wall: #e6d2b8;
-  --color-wood: #7a4a2b;
-  --color-floor: #8a6244;
-  --color-caramel: #b5652f;
-  /* Varian lebih gelap khusus tombol: teks putih di atasnya ≥ 4.5:1 (WCAG AA). */
-  --color-caramel-deep: #9c5426;
-  --color-caramel-deeper: #86471f;
-  --color-lamp: #ffb066;
-  --color-daylight: #a9d6f5;
-  --color-leaf: #3f8a4f;
-  --color-ink: #1a110b;
-  --color-cream: #f6eada;
-  --color-chalk: #23302a;
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-  --font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Plus Jakarta Sans Variable', system-ui, -apple-system, sans-serif;
+  /* Permukaan & latar (Full Light) */
+  --color-bg-primary: #ffffff;
+  --color-bg-secondary: #f5f7fa;
+  --color-bg-surface: #ffffff;
+  --color-border-subtle: #e2e8f0;
+
+  /* Brand & aksen */
+  --color-accent-primary: #2563eb;
+  --color-accent-primary-hover: #1d4ed8;
+  --color-accent-tint: #eff6ff;
+
+  /* Teks */
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #64748b;
+  --color-text-on-accent: #ffffff;
+
+  /* Warna semantik status pesanan */
+  --color-status-new: #64748b;
+  --color-status-cooking: #f59e0b;
+  --color-status-cooking-text: #92400e;
+  --color-status-ready: #16a34a;
+  --color-status-ready-text: #166534;
+  --color-status-ready-hover: #15803d;
+  --color-status-done: #2563eb;
+  --color-status-danger: #dc2626;
+  --color-status-danger-hover: #b91c1c;
+
+  /* Skala tipografi DineFlow */
+  --text-display: 2rem;
+  --text-display--line-height: 1.2;
+  --text-display--font-weight: 700;
+  --text-heading: 1.375rem;
+  --text-heading--line-height: 1.3;
+  --text-heading--font-weight: 600;
+  --text-subheading: 1.0625rem;
+  --text-subheading--line-height: 1.4;
+  --text-subheading--font-weight: 600;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.6;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.5;
+
+  /* Shadow elevation */
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --shadow-dropdown: 0 4px 12px rgba(15, 23, 42, 0.12);
+  --shadow-modal: 0 12px 32px rgba(15, 23, 42, 0.18);
 
   --ease-hero: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
   :root {
-    color-scheme: dark;
+    color-scheme: light;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
@@ -32,31 +66,40 @@
 
   html {
     scroll-behavior: smooth;
-    background-color: var(--color-ink);
+    background-color: var(--color-bg-secondary);
+    color: var(--color-text-primary);
   }
 
   body {
     margin: 0;
     min-height: 100vh;
     font-family: var(--font-sans);
+    background-color: var(--color-bg-secondary);
+    color: var(--color-text-primary);
     overflow-x: hidden;
   }
 
   ::selection {
-    background: var(--color-caramel);
-    color: #fff;
+    background: var(--color-accent-primary);
+    color: var(--color-text-on-accent);
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-lamp);
-    outline-offset: 3px;
-    border-radius: 4px;
+    outline: 3px solid var(--color-accent-primary);
+    outline-offset: 2px;
+    border-radius: 6px;
   }
 
   canvas {
     display: block;
     touch-action: pan-y;
   }
+}
+
+/* Utilitas angka, harga, nomor meja, dan kode pesanan */
+.font-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Hormati preferensi gerak berkurang */
@@ -72,14 +115,4 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
-}
-
-/* Garis halus untuk papan menu kapur */
-.chalk-line {
-  background-image: linear-gradient(
-    to right,
-    rgba(246, 234, 218, 0.55),
-    rgba(246, 234, 218, 0.2)
-  );
-  border-radius: 999px;
 }
