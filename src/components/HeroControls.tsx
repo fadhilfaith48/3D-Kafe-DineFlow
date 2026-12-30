@@ -103,16 +103,16 @@ export function HeroControls() {
   ])
 
   const utilityClass =
-    'inline-flex items-center justify-center gap-1.5 rounded-full border border-cream/25 bg-ink/60 px-3.5 py-2 text-xs font-medium text-cream/90 transition hover:border-cream/50 hover:text-cream focus-visible:outline-offset-2'
+    'inline-flex items-center justify-center gap-1.5 rounded-lg border border-border-subtle bg-bg-surface px-3.5 py-2 text-xs font-medium text-text-primary shadow-card transition hover:border-accent-primary hover:bg-accent-tint hover:text-accent-primary focus-visible:outline-offset-2'
 
   const activeUtilityClass =
-    'inline-flex items-center justify-center gap-1.5 rounded-full border border-lamp bg-lamp/20 px-3.5 py-2 text-xs font-medium text-cream transition hover:border-lamp focus-visible:outline-offset-2'
+    'inline-flex items-center justify-center gap-1.5 rounded-lg border border-accent-primary bg-accent-primary px-3.5 py-2 text-xs font-semibold text-text-on-accent shadow-card transition hover:bg-accent-primary-hover focus-visible:outline-offset-2'
 
   const chipClass = (active: boolean) =>
-    `rounded-full border px-3.5 py-2 text-xs font-medium transition focus-visible:outline-offset-2 ${
+    `rounded-full border px-3.5 py-2 text-xs font-medium shadow-card transition focus-visible:outline-offset-2 ${
       active
-        ? 'border-lamp bg-lamp/20 text-cream'
-        : 'border-cream/25 bg-ink/65 text-cream/90 hover:border-cream/55 hover:text-cream'
+        ? 'border-accent-primary bg-accent-primary text-text-on-accent font-semibold'
+        : 'border-border-subtle bg-bg-surface text-text-primary hover:border-accent-primary hover:bg-accent-tint hover:text-accent-primary'
     }`
 
   return (
@@ -246,8 +246,8 @@ export function HeroControls() {
 
       {walking ? (
         <div className="pointer-events-auto absolute inset-x-0 bottom-4 z-30 flex justify-center px-3 sm:bottom-6">
-          <div className="flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border border-cream/20 bg-ink/80 px-4 py-2 text-[11px] text-cream/80 backdrop-blur-sm sm:text-xs">
-            <span className="font-semibold text-cream">Walk mode</span>
+          <div className="flex max-w-full flex-wrap items-center justify-center gap-2 rounded-xl border border-border-subtle bg-bg-surface px-4 py-2 text-[11px] text-text-secondary shadow-dropdown sm:text-xs">
+            <span className="font-semibold text-text-primary">Walk mode</span>
             {coarsePointer ? (
               <span>Joystick kiri gerak · geser layar untuk lihat</span>
             ) : (
@@ -259,7 +259,7 @@ export function HeroControls() {
             <button
               type="button"
               onClick={exitWalk}
-              className="inline-flex items-center gap-1 rounded-full border border-cream/30 px-3 py-1 font-semibold text-cream transition hover:border-lamp hover:text-lamp"
+              className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-secondary px-3 py-1 font-semibold text-text-primary transition hover:border-accent-primary hover:bg-accent-tint hover:text-accent-primary"
             >
               <LogOut className="h-3 w-3" aria-hidden="true" />
               Keluar

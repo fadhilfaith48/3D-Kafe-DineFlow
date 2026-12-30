@@ -30,12 +30,12 @@ export function Loader() {
     <div
       role="status"
       aria-live="polite"
-      className="absolute inset-0 z-40 flex items-end justify-center pb-8 bg-ink transition-opacity duration-700"
+      className="absolute inset-0 z-40 flex items-end justify-center bg-bg-secondary pb-8 transition-opacity duration-700"
       style={{ opacity: phase === 'loading' ? 1 : 0 }}
     >
-      <div className="h-[3px] w-56 overflow-hidden rounded-full bg-cream/15">
+      <div className="h-[4px] w-56 overflow-hidden rounded-full bg-border-subtle">
         <div
-          className="h-full rounded-full bg-lamp transition-[width] duration-300 ease-out"
+          className="h-full rounded-full bg-accent-primary transition-[width] duration-300 ease-out"
           style={{ width: `${Math.round(progress)}%` }}
         />
       </div>

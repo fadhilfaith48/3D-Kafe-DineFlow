@@ -69,7 +69,7 @@ export function WalkTouchControls() {
         ref={base}
         role="group"
         aria-label="Joystick gerak"
-        className="pointer-events-auto absolute bottom-24 left-5 flex h-28 w-28 touch-none items-center justify-center rounded-full border border-cream/30 bg-ink/55 shadow-[0_10px_30px_rgba(0,0,0,0.45)] backdrop-blur-sm select-none sm:left-8"
+        className="pointer-events-auto absolute bottom-24 left-5 flex h-28 w-28 touch-none items-center justify-center rounded-full border border-border-subtle bg-bg-surface/85 shadow-dropdown backdrop-blur-sm select-none sm:left-8"
         onPointerDown={(event) => {
           event.preventDefault()
           dragId.current = event.pointerId
@@ -89,18 +89,18 @@ export function WalkTouchControls() {
       >
         <span
           aria-hidden="true"
-          className="absolute inset-3 rounded-full border border-cream/15"
+          className="absolute inset-3 rounded-full border border-border-subtle"
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none flex h-11 w-11 items-center justify-center rounded-full border border-lamp/60 bg-lamp/25 text-[16px] text-cream shadow"
+          className="pointer-events-none flex h-11 w-11 items-center justify-center rounded-full border border-accent-primary bg-accent-primary text-[16px] text-text-on-accent shadow-card"
           style={{ transform: `translate(${knob.x}px, ${knob.y}px)` }}
         >
           ✥
         </span>
       </div>
 
-      <div className="pointer-events-none absolute right-5 bottom-24 rounded-full border border-cream/20 bg-ink/60 px-3 py-1.5 text-[10px] font-medium text-cream/70 backdrop-blur-sm sm:right-8">
+      <div className="pointer-events-none absolute right-5 bottom-24 rounded-full border border-border-subtle bg-bg-surface/90 px-3 py-1.5 text-[10px] font-medium text-text-secondary shadow-card sm:right-8">
         👆 Geser layar untuk lihat
       </div>
     </div>

@@ -159,15 +159,15 @@ export default function App() {
   }, [show3D, setPhase])
 
   return (
-    <main className="relative bg-ink">
+    <main className="relative bg-bg-secondary text-text-primary">
       <section
         id="hero"
         ref={heroRef}
-        className="relative w-full bg-ink"
+        className="relative w-full bg-bg-secondary"
         style={{ height: `${SCROLL.heroHeightVh}svh` }}
       >
         {/* Panggung sticky: canvas & UI tetap satu layar saat scroll tur. */}
-        <div className="sticky top-0 h-[100svh] w-full overflow-hidden bg-ink">
+        <div className="sticky top-0 h-[100svh] w-full overflow-hidden bg-bg-secondary">
           {show3D ? (
             <>
               {sceneReady ? (

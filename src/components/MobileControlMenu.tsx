@@ -28,22 +28,22 @@ function ActionRow({ icon: Icon, label, hint, active = false, onClick }: ActionR
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-white/5 focus-visible:outline-offset-2 ${
-        active ? 'text-cream' : 'text-cream/85'
+      className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-bg-secondary focus-visible:outline-offset-2 ${
+        active ? 'text-text-primary' : 'text-text-secondary'
       }`}
     >
       <Icon
-        className={`h-4 w-4 shrink-0 ${active ? 'text-lamp' : 'text-cream/55'}`}
+        className={`h-4 w-4 shrink-0 ${active ? 'text-accent-primary' : 'text-text-secondary'}`}
         aria-hidden="true"
       />
       <span className="min-w-0 flex-1">
-        <span className="block text-xs font-semibold">{label}</span>
-        <span className="block text-[10px] leading-tight text-cream/50">{hint}</span>
+        <span className="block text-xs font-semibold text-text-primary">{label}</span>
+        <span className="block text-[10px] leading-tight text-text-secondary">{hint}</span>
       </span>
       <span
         aria-hidden="true"
         className={`h-2 w-2 shrink-0 rounded-full ${
-          active ? 'bg-lamp' : 'bg-cream/25'
+          active ? 'bg-accent-primary' : 'bg-border-subtle'
         }`}
       />
     </button>
@@ -96,18 +96,18 @@ export function MobileControlMenu() {
         aria-expanded={open}
         aria-haspopup="true"
         aria-label="Pengaturan tampilan"
-        className={`flex h-10 w-10 items-center justify-center rounded-full border text-base transition focus-visible:outline-offset-2 ${
+        className={`flex h-10 w-10 items-center justify-center rounded-lg border text-base shadow-card transition focus-visible:outline-offset-2 ${
           open
-            ? 'border-lamp bg-lamp/20 text-cream'
-            : 'border-cream/25 bg-ink/65 text-cream/90 hover:border-cream/50'
+            ? 'border-accent-primary bg-accent-tint text-accent-primary'
+            : 'border-border-subtle bg-bg-surface text-text-primary hover:border-accent-primary hover:bg-accent-tint hover:text-accent-primary'
         }`}
       >
         <Settings className="h-4 w-4" aria-hidden="true" />
       </button>
 
       {open ? (
-        <div className="absolute top-full right-0 z-40 mt-2 max-h-[70svh] w-72 overflow-y-auto rounded-xl border border-cream/20 bg-[#14100c]/97 p-3 shadow-[0_18px_45px_rgba(0,0,0,0.55)] backdrop-blur-sm">
-          <p className="mb-1 px-2 text-[10px] font-semibold tracking-[0.2em] text-cream/50 uppercase">
+        <div className="absolute top-full right-0 z-40 mt-2 max-h-[70svh] w-72 overflow-y-auto rounded-xl border border-border-subtle bg-bg-surface p-3 shadow-dropdown">
+          <p className="mb-1 px-2 text-[10px] font-bold tracking-[0.18em] text-text-secondary uppercase">
             Tampilan
           </p>
           <ActionRow
@@ -142,7 +142,7 @@ export function MobileControlMenu() {
             }}
           />
 
-          <p className="mt-3 mb-1 border-t border-cream/10 px-2 pt-3 text-[10px] font-semibold tracking-[0.2em] text-cream/50 uppercase">
+          <p className="mt-3 mb-1 border-t border-border-subtle px-2 pt-3 text-[10px] font-bold tracking-[0.18em] text-text-secondary uppercase">
             Lightformer
           </p>
           <SwitchRow

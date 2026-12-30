@@ -23,7 +23,7 @@ export function Fallback() {
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(120% 90% at 22% 18%, #F1D9B4 0%, #D9A96F 26%, #9A5F36 55%, #4A2A18 82%, #24140C 100%)',
+            'radial-gradient(120% 90% at 22% 18%, #FFFFFF 0%, #EFF6FF 40%, #F5F7FA 78%, #E2E8F0 100%)',
         }}
       />
       {FALLBACK_IMAGE ? (
@@ -39,35 +39,39 @@ export function Fallback() {
         />
       ) : null}
 
-      {/* overlay gelap */}
+      {/* overlay terang */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(160deg, rgba(20,11,6,0.6) 0%, rgba(20,11,6,0.3) 50%, rgba(20,11,6,0.7) 100%)',
+            'linear-gradient(110deg, rgba(255,255,255,0.95) 0%, rgba(245,247,250,0.84) 40%, rgba(245,247,250,0.28) 72%, rgba(255,255,255,0.12) 100%)',
         }}
       />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-ink via-ink/70 to-transparent" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-bg-secondary via-bg-secondary/75 to-transparent" />
 
       <div className="relative z-10 flex h-full items-end lg:items-center">
         <div className="w-full px-6 pb-16 sm:px-10 lg:max-w-[36rem] lg:px-16 lg:pb-0">
-          <p className="mb-4 inline-flex max-w-full items-center gap-2 rounded-full border border-cream/25 bg-ink/70 py-1 pr-3 pl-1.5 text-[11px] font-semibold tracking-[0.2em] text-cream uppercase">
+          <p className="mb-4 inline-flex max-w-full items-center gap-2 rounded-full border border-border-subtle bg-bg-surface py-1 pr-3 pl-1.5 text-[11px] font-semibold tracking-[0.16em] text-text-primary uppercase shadow-card">
             <img
               src="/logo.png"
               alt="Logo DineFlow Resto"
               className="h-5 w-5 shrink-0 rounded-full object-contain"
             />
-            <span className="truncate">DineFlow Resto</span>
-            <span className="hidden truncate sm:inline">· Buka tiap hari 08.00–22.00</span>
+            <span className="truncate">
+              DineFlow <span className="text-accent-primary">Resto</span>
+            </span>
+            <span className="hidden truncate text-text-secondary sm:inline">
+              · Buka tiap hari 08.00–22.00
+            </span>
           </p>
 
-          <h1 className="font-display text-[2.6rem] leading-[1.02] font-semibold tracking-[-0.02em] text-cream sm:text-6xl lg:text-[4.4rem]">
+          <h1 className="font-display text-[2.6rem] leading-[1.06] font-bold tracking-[-0.03em] text-text-primary sm:text-6xl lg:text-[4.2rem]">
             Sajian hangat,
             <br />
-            <span className="text-lamp">suasana 3D.</span>
+            <span className="text-accent-primary">suasana 3D.</span>
           </h1>
 
-          <p className="mt-5 max-w-xl text-sm leading-relaxed text-cream/85 sm:text-base">
+          <p className="mt-5 max-w-xl text-sm leading-relaxed text-text-secondary sm:text-base">
             Ruangan 20 × 12 meter dengan dapur terbuka, bar marmer, dan sepuluh
             meja kayu. Menu dan suasana tetap bisa dilihat meski perangkat ini
             tidak menjalankan adegan 3D.
@@ -76,7 +80,7 @@ export function Fallback() {
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <a
               href="#menu"
-              className="group inline-flex items-center gap-2 rounded-full bg-caramel-deep px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-caramel/25 transition hover:bg-caramel-deeper"
+              className="group inline-flex items-center gap-2 rounded-xl bg-accent-primary px-6 py-3 text-sm font-semibold text-text-on-accent shadow-card transition hover:bg-accent-primary-hover"
             >
               Lihat Menu
               <ArrowRight
@@ -89,12 +93,12 @@ export function Fallback() {
               <button
                 type="button"
                 onClick={() => setDisable3D(false)}
-                className="rounded-full border border-cream/30 bg-ink/70 px-5 py-3 text-sm font-medium text-cream/90 backdrop-blur-sm transition hover:border-cream/60 hover:text-cream"
+                className="rounded-xl border border-border-subtle bg-bg-surface px-5 py-3 text-sm font-medium text-text-primary shadow-card transition hover:border-accent-primary hover:bg-accent-tint hover:text-accent-primary"
               >
                 Nyalakan 3D
               </button>
             ) : !webglSupported ? (
-              <p className="max-w-xs text-xs leading-relaxed text-cream/65">
+              <p className="max-w-xs text-xs leading-relaxed text-text-secondary">
                 Browser ini belum mendukung WebGL. Coba browser terbaru untuk
                 menjelajahi resto dalam 3D.
               </p>

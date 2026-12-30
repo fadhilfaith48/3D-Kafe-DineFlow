@@ -25,7 +25,7 @@ export function DebugPanel() {
   if (!enabled) return null
 
   return (
-    <div className="pointer-events-none absolute top-4 left-4 z-50 rounded-lg border border-cream/20 bg-ink/80 px-3 py-2 font-mono text-[10px] leading-relaxed text-cream/80 backdrop-blur-sm">
+    <div className="pointer-events-none absolute top-4 left-4 z-50 rounded-lg border border-border-subtle bg-bg-surface/95 px-3 py-2 font-mono text-[10px] leading-relaxed text-text-primary shadow-dropdown">
       <p>fps: {stats.fps}</p>
       <p>store fps: {fps}</p>
       <p>tier: {tier}</p>

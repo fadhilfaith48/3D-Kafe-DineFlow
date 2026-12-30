@@ -11,23 +11,23 @@ import {
   fetchPaymentStatus,
   isLiveCheckout,
   kitchenProgress,
-  type OrderResult,
   type KitchenStatus,
+  type OrderResult,
   type OrderStatusResult,
 } from '../lib/orderApi'
+import { useHeroStore } from '../store/useHeroStore'
+import { useMenuStore } from '../store/useMenuStore'
+import { useOrderStore } from '../store/useOrderStore'
 
 const KITCHEN_STAGE_SHORT = ['Diterima', 'Dimasak', 'Siap', 'Diantar']
 
 const KITCHEN_BADGE_CLASS: Record<KitchenStatus, string> = {
-  baru: 'bg-cream/8 text-cream/50',
-  dimasak: 'bg-caramel-deep/25 text-caramel-deep',
-  siap: 'bg-lamp/20 text-lamp',
-  diantar: 'bg-lamp/30 text-lamp',
-  selesai: 'bg-lamp/20 text-lamp',
+  baru: 'bg-status-new/15 text-status-new',
+  dimasak: 'bg-status-cooking/15 text-status-cooking-text',
+  siap: 'bg-status-ready/15 text-status-ready-text',
+  diantar: 'bg-status-done/15 text-status-done',
+  selesai: 'bg-status-done/15 text-status-done',
 }
-import { useHeroStore } from '../store/useHeroStore'
-import { useMenuStore } from '../store/useMenuStore'
-import { useOrderStore } from '../store/useOrderStore'
 
 type CheckoutState =
   | 'idle'
@@ -202,12 +202,12 @@ export function OrderPanel() {
       <button
         type="button"
         onClick={() => setCollapsed(false)}
-        className="pointer-events-auto absolute bottom-20 left-4 z-40 flex items-center gap-2 rounded-full border border-lamp/50 bg-ink/85 px-4 py-2 text-xs font-semibold text-cream shadow-lg backdrop-blur-sm transition hover:border-lamp sm:bottom-24 sm:left-6"
+        className="pointer-events-auto absolute bottom-20 left-4 z-40 flex items-center gap-2 rounded-full border border-border-subtle bg-bg-surface px-4 py-2 text-xs font-semibold text-text-primary shadow-dropdown transition hover:border-accent-primary hover:bg-accent-tint hover:text-accent-primary sm:bottom-24 sm:left-6"
       >
-        <ReceiptText className="h-4 w-4" aria-hidden="true" />
-        {tableLabel}
+        <ReceiptText className="h-4 w-4 text-accent-primary" aria-hidden="true" />
+        <span className="font-num">{tableLabel}</span>
         {count > 0 ? (
-          <span className="rounded-full bg-lamp px-2 py-0.5 text-[10px] font-bold text-ink">
+          <span className="font-num rounded-full bg-accent-primary px-2 py-0.5 text-[10px] font-bold text-text-on-accent">
             {count}
           </span>
         ) : null}
@@ -215,24 +215,25 @@ export function OrderPanel() {
     )
   }
 
-  const paymentScreen = checkout === 'qr' || checkout === 'paid' || checkout === 'expired' || checkout === 'failed'
+  const paymentScreen =
+    checkout === 'qr' || checkout === 'paid' || checkout === 'expired' || checkout === 'failed'
   const progress = kitchenProgress(orderStatus)
 
   return (
     <section
       aria-label={`Pesanan Meja ${tableNumber}`}
-      className="pointer-events-auto absolute inset-x-3 bottom-3 z-40 flex max-h-[82svh] flex-col overflow-hidden rounded-2xl border border-cream/20 bg-[#14100c]/96 shadow-[0_24px_60px_rgba(0,0,0,0.6)] backdrop-blur-md sm:inset-x-auto sm:right-5 sm:bottom-5 sm:max-h-[84svh] sm:w-[24rem] lg:right-8"
+      className="pointer-events-auto absolute inset-x-3 bottom-3 z-40 flex max-h-[82svh] flex-col overflow-hidden rounded-xl border border-border-subtle bg-bg-surface shadow-modal sm:inset-x-auto sm:right-5 sm:bottom-5 sm:max-h-[84svh] sm:w-[24rem] lg:right-8"
     >
-      <header className="flex items-start justify-between gap-3 border-b border-cream/12 px-5 py-4">
+      <header className="flex items-start justify-between gap-3 border-b border-border-subtle bg-bg-surface px-5 py-4">
         <div>
-          <p className="text-[10px] font-semibold tracking-[0.22em] text-lamp uppercase">
+          <p className="text-[10px] font-bold tracking-[0.2em] text-accent-primary uppercase">
             Pesanan mandiri
           </p>
-          <h2 className="mt-1 flex items-center gap-2 font-display text-xl font-semibold text-cream">
-            <ReceiptText className="h-5 w-5 text-lamp" aria-hidden="true" />
-            {tableLabel}
+          <h2 className="mt-1 flex items-center gap-2 font-display text-xl font-semibold text-text-primary">
+            <ReceiptText className="h-5 w-5 text-accent-primary" aria-hidden="true" />
+            <span className="font-num">{tableLabel}</span>
           </h2>
-          <p className="mt-1 text-[11px] text-cream/55">
+          <p className="mt-1 text-[11px] text-text-secondary">
             {live ? 'Terhubung ke DineFlow · bayar dengan QRIS' : 'Meja dari tautan QR · mode demo'}
           </p>
         </div>
@@ -241,7 +242,7 @@ export function OrderPanel() {
             type="button"
             onClick={() => setCollapsed(true)}
             aria-label="Kecilkan panel pesanan"
-            className="inline-flex items-center justify-center rounded-full border border-cream/20 px-2.5 py-1 text-[11px] text-cream/75 transition hover:border-cream/50 hover:text-cream focus-visible:outline-offset-2"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle text-text-secondary transition hover:border-accent-primary hover:bg-accent-tint hover:text-accent-primary focus-visible:outline-offset-2"
           >
             <Minus className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -249,7 +250,7 @@ export function OrderPanel() {
             type="button"
             onClick={close}
             aria-label="Tutup panel pesanan"
-            className="inline-flex items-center justify-center rounded-full border border-cream/20 px-2.5 py-1 text-[11px] text-cream/75 transition hover:border-cream/50 hover:text-cream focus-visible:outline-offset-2"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle text-text-secondary transition hover:border-status-danger hover:bg-status-danger/10 hover:text-status-danger focus-visible:outline-offset-2"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -260,21 +261,30 @@ export function OrderPanel() {
         <div className="flex-1 overflow-y-auto px-5 py-6 text-center">
           <div
             aria-hidden="true"
-            className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-lamp/50 bg-lamp/15 text-2xl"
+            className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-status-ready/15 text-status-ready"
           >
-            <Check className="h-7 w-7 text-lamp" aria-hidden="true" />
+            <Check className="h-7 w-7" aria-hidden="true" />
           </div>
-          <h3 className="mt-4 font-display text-lg font-semibold text-cream">
+          <h3 className="mt-4 font-display text-lg font-semibold text-text-primary">
             Pesanan demo diterima
           </h3>
-          <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-cream/70">
-            Nomor pesanan <span className="font-semibold text-cream">{result?.orderNumber}</span>.
+          <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-text-secondary">
+            Nomor pesanan{' '}
+            <span className="font-num font-semibold text-text-primary">{result?.orderNumber}</span>.
             {' '}Pembayaran belum aktif — pesanan tidak dikirim ke dapur.
           </p>
-          <button type="button" onClick={reset} className="mt-5 w-full rounded-full bg-caramel-deep px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-caramel-deeper focus-visible:outline-offset-2">
+          <button
+            type="button"
+            onClick={reset}
+            className="mt-5 w-full rounded-lg bg-accent-primary px-5 py-2.5 text-sm font-semibold text-text-on-accent transition hover:bg-accent-primary-hover focus-visible:outline-offset-2"
+          >
             Pesan lagi
           </button>
-          <button type="button" onClick={close} className="mt-2 w-full rounded-full border border-cream/25 px-5 py-2.5 text-sm font-medium text-cream/85 transition hover:border-cream/55 hover:text-cream focus-visible:outline-offset-2">
+          <button
+            type="button"
+            onClick={close}
+            className="mt-2 w-full rounded-lg border border-border-subtle px-5 py-2.5 text-sm font-medium text-text-primary transition hover:border-accent-primary hover:bg-accent-tint hover:text-accent-primary focus-visible:outline-offset-2"
+          >
             Tutup
           </button>
         </div>
@@ -282,27 +292,33 @@ export function OrderPanel() {
         <div className="flex-1 overflow-y-auto px-5 py-5 text-center">
           {checkout === 'qr' && result?.qrContent ? (
             <>
-              <div className="mx-auto inline-flex items-center gap-2 rounded-full border border-lamp/40 bg-lamp/10 px-3 py-1 text-[11px] font-semibold text-lamp">
+              <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-accent-tint px-3 py-1 text-[11px] font-bold text-accent-primary uppercase">
                 <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
                 Scan QRIS untuk membayar
               </div>
-              <div className="mx-auto mt-4 w-fit rounded-2xl bg-white p-3 shadow-lg">
+              <div className="mx-auto mt-4 w-fit rounded-xl border border-border-subtle bg-white p-3 shadow-card">
                 <QRCodeSVG value={result.qrContent} size={190} level="M" />
               </div>
-              <p className="mt-4 font-display text-lg font-semibold text-cream">
+              <p className="font-num mt-4 text-xl font-bold text-text-primary">
                 {formatRupiah(result.total)}
               </p>
-              <p className="mt-1 text-xs text-cream/60">
-                Pesanan <span className="font-semibold text-cream/85">{result.orderNumber}</span>
+              <p className="mt-1 text-xs text-text-secondary">
+                Pesanan{' '}
+                <span className="font-num font-semibold text-text-primary">
+                  {result.orderNumber}
+                </span>
                 {' · '}total sudah termasuk pajak
               </p>
-              <p className="mt-2 text-[11px] leading-relaxed text-cream/50">
+              <p className="mt-2 text-[11px] leading-relaxed text-text-secondary">
                 Setelah pembayaran selesai, status akan diperbarui otomatis.
               </p>
               {lastCheckedAt ? (
-                <p aria-live="polite" className="mt-2 text-[11px] text-lamp/90">
-                  Status: {orderStatus?.orderStatus === 'menunggu' ? 'Menunggu pembayaran' : orderStatus?.orderStatus ?? 'Memeriksa…'}
-                  {' · '}dicek {lastCheckedAt}
+                <p aria-live="polite" className="mt-2 text-[11px] font-medium text-accent-primary">
+                  Status:{' '}
+                  {orderStatus?.orderStatus === 'menunggu'
+                    ? 'Menunggu pembayaran'
+                    : orderStatus?.orderStatus ?? 'Memeriksa…'}
+                  {' · '}dicek <span className="font-num">{lastCheckedAt}</span>
                 </p>
               ) : null}
               <button
@@ -312,7 +328,7 @@ export function OrderPanel() {
                   setChecking(true)
                   setStatusTick((tick) => tick + 1)
                 }}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-cream/25 px-4 py-1.5 text-xs text-cream/80 transition hover:border-lamp hover:text-lamp disabled:opacity-60"
+                className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-surface px-4 py-1.5 text-xs font-medium text-text-primary transition hover:border-accent-primary hover:bg-accent-tint hover:text-accent-primary disabled:opacity-40"
               >
                 <RefreshCw className={`h-3 w-3 ${checking ? 'animate-spin' : ''}`} aria-hidden="true" />
                 {checking ? 'Mengecek…' : 'Cek status'}
@@ -323,27 +339,30 @@ export function OrderPanel() {
               <div className="text-center">
                 <div
                   aria-hidden="true"
-                  className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-lamp/50 bg-lamp/15 text-2xl"
+                  className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-status-ready/15 text-status-ready"
                 >
-                  <Check className="h-7 w-7 text-lamp" aria-hidden="true" />
+                  <Check className="h-7 w-7" aria-hidden="true" />
                 </div>
-                <h3 className="mt-4 font-display text-lg font-semibold text-cream">
+                <h3 className="mt-4 font-display text-lg font-semibold text-text-primary">
                   Pembayaran diterima
                 </h3>
               </div>
 
-              <div aria-live="polite" className="mt-4 rounded-xl border border-lamp/30 bg-lamp/10 px-3 py-2.5 text-center">
-                <p className="text-[11px] font-semibold text-lamp">{progress.label}</p>
+              <div
+                aria-live="polite"
+                className="mt-4 rounded-xl border border-accent-primary/20 bg-accent-tint px-3 py-2.5 text-center"
+              >
+                <p className="text-[11px] font-bold text-accent-primary">{progress.label}</p>
                 <ol className="mt-2 grid grid-cols-4 gap-1">
                   {KITCHEN_STAGES.map((stage, index) => (
                     <li
                       key={stage}
-                      className={`rounded-full px-1 py-1 text-[9px] font-medium ${
+                      className={`rounded-full px-1 py-1 text-[9px] font-bold uppercase ${
                         index === progress.step
-                          ? 'bg-lamp text-ink'
+                          ? 'bg-accent-primary text-text-on-accent'
                           : index < progress.step
-                            ? 'bg-lamp/25 text-lamp'
-                            : 'bg-cream/8 text-cream/40'
+                            ? 'bg-status-ready/15 text-status-ready-text'
+                            : 'bg-bg-surface text-text-secondary'
                       }`}
                     >
                       {KITCHEN_STAGE_SHORT[index]}
@@ -352,46 +371,47 @@ export function OrderPanel() {
                 </ol>
               </div>
 
-              <div className="mt-3 rounded-xl border border-cream/12 bg-ink/55 px-4 py-3">
-                <div className="flex justify-between gap-3 text-[11px] text-cream/55">
+              <div className="mt-3 rounded-xl border border-border-subtle bg-bg-secondary px-4 py-3">
+                <div className="flex justify-between gap-3 text-[11px] text-text-secondary">
                   <span>No. pesanan</span>
-                  <span className="font-semibold text-cream">
+                  <span className="font-num font-semibold text-text-primary">
                     {orderStatus?.orderNumber ?? result?.orderNumber}
                   </span>
                 </div>
-                <div className="mt-1 flex justify-between gap-3 text-[11px] text-cream/55">
+                <div className="mt-1 flex justify-between gap-3 text-[11px] text-text-secondary">
                   <span>Meja</span>
-                  <span className="font-semibold text-cream">{tableLabel}</span>
+                  <span className="font-num font-semibold text-text-primary">{tableLabel}</span>
                 </div>
-                <div className="mt-1 flex justify-between gap-3 text-[11px] text-cream/55">
+                <div className="mt-1 flex justify-between gap-3 text-[11px] text-text-secondary">
                   <span>Pembayaran</span>
-                  <span className="font-semibold text-lamp">
+                  <span className="font-semibold text-status-ready-text">
                     Lunas · {paymentMethodLabel(orderStatus?.paymentMethod)}
                   </span>
                 </div>
 
-                <ul className="mt-3 space-y-2 border-t border-cream/12 pt-3">
+                <ul className="mt-3 space-y-2 border-t border-border-subtle pt-3">
                   {orderStatus?.items.map((item, index) => (
                     <li key={`${item.name}-${index}`} className="text-xs">
                       <div className="flex items-start justify-between gap-3">
-                        <span className="text-cream/85">
-                          {item.quantity}× {item.name}
+                        <span className="text-text-primary">
+                          <span className="font-num font-semibold">{item.quantity}×</span>{' '}
+                          {item.name}
                           {item.variantName ? (
-                            <span className="text-cream/50"> ({item.variantName})</span>
+                            <span className="text-text-secondary"> ({item.variantName})</span>
                           ) : null}
                         </span>
-                        <span className="shrink-0 text-cream/70">
+                        <span className="font-num shrink-0 font-medium text-text-secondary">
                           {formatRupiah(item.price * item.quantity)}
                         </span>
                       </div>
                       <div className="mt-1 flex items-center justify-between gap-2">
                         {item.note ? (
-                          <p className="text-[10px] text-cream/45">Catatan: {item.note}</p>
+                          <p className="text-[10px] text-text-secondary">Catatan: {item.note}</p>
                         ) : (
                           <span />
                         )}
                         <span
-                          className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-medium ${KITCHEN_BADGE_CLASS[item.kitchenStatus]}`}
+                          className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold uppercase ${KITCHEN_BADGE_CLASS[item.kitchenStatus]}`}
                         >
                           {KITCHEN_STATUS_LABELS[item.kitchenStatus]}
                         </span>
@@ -400,31 +420,35 @@ export function OrderPanel() {
                   ))}
                 </ul>
 
-                <div className="mt-3 flex items-baseline justify-between border-t border-cream/12 pt-3">
-                  <span className="text-xs text-cream/60">Total</span>
-                  <span className="font-display text-lg font-semibold text-lamp">
+                <div className="mt-3 flex items-baseline justify-between border-t border-border-subtle pt-3">
+                  <span className="text-xs font-medium text-text-secondary">Total</span>
+                  <span className="font-num text-lg font-bold text-accent-primary">
                     {formatRupiah(orderStatus?.total ?? result?.total ?? 0)}
                   </span>
                 </div>
               </div>
 
-              <p className="mt-3 text-center text-[11px] leading-relaxed text-cream/55">
+              <p className="mt-3 text-center text-[11px] leading-relaxed text-text-secondary">
                 Status dapur diperbarui otomatis dari DineFlow.
-                {lastCheckedAt ? ` Dicek ${lastCheckedAt}.` : ''}
+                {lastCheckedAt ? (
+                  <>
+                    {' '}Dicek <span className="font-num">{lastCheckedAt}</span>.
+                  </>
+                ) : null}
               </p>
             </div>
           ) : (
             <>
               <div
                 aria-hidden="true"
-                className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-red-400/40 bg-red-500/10 text-2xl"
+                className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-status-danger/15 text-status-danger"
               >
-                <X className="h-7 w-7 text-red-300" aria-hidden="true" />
+                <X className="h-7 w-7" aria-hidden="true" />
               </div>
-              <h3 className="mt-4 font-display text-lg font-semibold text-cream">
+              <h3 className="mt-4 font-display text-lg font-semibold text-text-primary">
                 {checkout === 'expired' ? 'Kode QRIS kedaluwarsa' : 'Pesanan dibatalkan'}
               </h3>
-              <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-cream/70">
+              <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-text-secondary">
                 {orderStatus?.voidReason
                   ? `Alasan: ${orderStatus.voidReason}. Silakan buat pesanan baru.`
                   : 'Silakan buat pesanan baru untuk mendapat kode QRIS terbaru.'}
@@ -434,23 +458,23 @@ export function OrderPanel() {
           <button
             type="button"
             onClick={checkout === 'paid' ? close : reset}
-            className="mt-5 w-full rounded-full bg-caramel-deep px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-caramel-deeper focus-visible:outline-offset-2"
+            className="mt-5 w-full rounded-lg bg-accent-primary px-5 py-2.5 text-sm font-semibold text-text-on-accent transition hover:bg-accent-primary-hover focus-visible:outline-offset-2"
           >
             {checkout === 'paid' ? 'Tutup' : 'Pesan lagi'}
           </button>
         </div>
       ) : (
         <>
-          <div className="flex-1 overflow-y-auto overscroll-contain px-3 py-3">
+          <div className="flex-1 overflow-y-auto overscroll-contain bg-bg-secondary px-3 py-3">
             {!tableReady ? (
               <p
                 role="alert"
-                className="mx-2.5 mb-3 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-[11px] leading-snug text-red-200"
+                className="mx-1 mb-3 rounded-lg border border-status-danger/30 bg-status-danger/10 px-3 py-2 text-[11px] leading-snug text-status-danger"
               >
                 Token QR meja tidak dikenal oleh DineFlow. Minta QR meja terbaru dari kasir.
               </p>
             ) : null}
-            <ul className="space-y-1.5">
+            <ul className="space-y-2">
               {menu.map((item) => {
                 const available = item.available
                 const itemVariants = item.variants.filter((variant) => variant.available)
@@ -462,24 +486,32 @@ export function OrderPanel() {
                 return (
                   <li
                     key={item.id}
-                    className={`rounded-xl px-2.5 py-2.5 transition ${
-                      qty > 0 ? 'bg-lamp/10' : 'hover:bg-white/5'
+                    className={`rounded-xl border px-3 py-2.5 transition ${
+                      qty > 0
+                        ? 'border-accent-primary/40 bg-accent-tint'
+                        : 'border-border-subtle bg-bg-surface hover:border-accent-primary/30'
                     } ${!available ? 'opacity-55' : ''}`}
                   >
                     <div className="flex items-center gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-semibold text-cream">
+                        <p className="truncate text-[13px] font-semibold text-text-primary">
                           {item.name}
                           {item.isSpicy ? (
-                            <span className="ml-1.5 text-[10px] text-caramel-deep" title="Pedas">
+                            <span className="ml-1.5 text-[10px] text-status-cooking-text" title="Pedas">
                               🌶
                             </span>
                           ) : null}
                         </p>
-                        <p className="text-[11px] text-cream/55">
-                          {formatRupiah(price)}
-                          {item.code ? <span className="ml-2 text-cream/35">{item.code}</span> : null}
-                          {!available ? <span className="ml-2 text-red-300">Habis</span> : null}
+                        <p className="mt-0.5 text-[11px] text-text-secondary">
+                          <span className="font-num font-semibold text-text-primary">
+                            {formatRupiah(price)}
+                          </span>
+                          {item.code ? (
+                            <span className="font-num ml-2 text-text-secondary/75">{item.code}</span>
+                          ) : null}
+                          {!available ? (
+                            <span className="ml-2 font-bold text-status-danger uppercase">Habis</span>
+                          ) : null}
                         </p>
                       </div>
 
@@ -490,13 +522,13 @@ export function OrderPanel() {
                               type="button"
                               onClick={() => removeItem(key)}
                               aria-label={`Kurangi ${item.name}`}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-cream/25 text-sm text-cream transition hover:border-lamp hover:text-lamp focus-visible:outline-offset-2"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border-subtle bg-bg-surface text-text-primary transition hover:border-accent-primary hover:text-accent-primary focus-visible:outline-offset-2"
                             >
                               <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
                             <span
                               aria-live="polite"
-                              className="w-5 text-center text-xs font-semibold text-cream"
+                              className="font-num w-5 text-center text-xs font-bold text-text-primary"
                             >
                               {qty}
                             </span>
@@ -507,7 +539,7 @@ export function OrderPanel() {
                           disabled={!available || (itemVariants.length > 0 && !chosen)}
                           onClick={() => addItem(key)}
                           aria-label={`Tambah ${item.name}`}
-                          className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-lamp/50 bg-lamp/10 text-sm text-lamp transition hover:bg-lamp/20 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:border-cream/15 disabled:bg-transparent disabled:text-cream/30"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-accent-primary/30 bg-accent-tint text-accent-primary transition hover:bg-accent-primary hover:text-text-on-accent focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:border-border-subtle disabled:bg-bg-secondary disabled:text-text-secondary/50"
                         >
                           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -515,7 +547,7 @@ export function OrderPanel() {
                     </div>
 
                     {itemVariants.length > 1 && available ? (
-                      <label className="mt-2 flex items-center gap-2 px-0.5 text-[10px] text-cream/50">
+                      <label className="mt-2 flex items-center gap-2 text-[10px] font-medium text-text-secondary">
                         <span>Varian</span>
                         <select
                           value={chosen?.id ?? ''}
@@ -526,7 +558,7 @@ export function OrderPanel() {
                             }))
                           }
                           aria-label={`Pilih varian ${item.name}`}
-                          className="flex-1 rounded-lg border border-cream/15 bg-ink/70 px-2 py-1 text-[11px] text-cream focus:border-lamp/60 focus:outline-none"
+                          className="flex-1 rounded-lg border border-border-subtle bg-bg-surface px-2 py-1 text-[11px] text-text-primary focus:border-accent-primary focus:outline-none"
                         >
                           {itemVariants.map((variant) => (
                             <option key={variant.id} value={variant.id}>
@@ -541,8 +573,8 @@ export function OrderPanel() {
               })}
             </ul>
 
-            <label className="mt-3 block px-2.5">
-              <span className="text-[10px] font-semibold tracking-[0.18em] text-cream/50 uppercase">
+            <label className="mt-3 block px-0.5">
+              <span className="text-[10px] font-bold tracking-[0.16em] text-text-secondary uppercase">
                 Catatan (opsional)
               </span>
               <textarea
@@ -551,15 +583,17 @@ export function OrderPanel() {
                 maxLength={255}
                 rows={2}
                 placeholder="Contoh: tanpa gula, es sedikit"
-                className="mt-1.5 w-full resize-none rounded-xl border border-cream/15 bg-ink/60 px-3 py-2 text-xs text-cream placeholder:text-cream/35 focus:border-lamp/60 focus:outline-none"
+                className="mt-1.5 w-full resize-none rounded-xl border border-border-subtle bg-bg-surface px-3 py-2 text-xs text-text-primary placeholder:text-text-secondary/60 focus:border-accent-primary focus:outline-none"
               />
             </label>
           </div>
 
-          <footer className="border-t border-cream/12 px-5 py-4">
+          <footer className="border-t border-border-subtle bg-bg-surface px-5 py-4">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="text-xs text-cream/60">{count} porsi</span>
-              <span className="font-display text-lg font-semibold text-cream">
+              <span className="text-xs font-medium text-text-secondary">
+                <span className="font-num font-semibold text-text-primary">{count}</span> porsi
+              </span>
+              <span className="font-num text-lg font-bold text-text-primary">
                 {formatRupiah(subtotal)}
               </span>
             </div>
@@ -567,19 +601,19 @@ export function OrderPanel() {
               type="button"
               onClick={() => void beginCheckout()}
               disabled={count === 0 || checkout === 'processing' || !tableReady}
-              className="mt-3 w-full rounded-full bg-caramel-deep px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-caramel-deeper focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:bg-cream/15 disabled:text-cream/40"
+              className="mt-3 w-full rounded-lg bg-accent-primary px-5 py-2.5 text-sm font-semibold text-text-on-accent transition hover:bg-accent-primary-hover focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {checkout === 'processing' ? 'Memproses…' : 'Lanjut ke pembayaran'}
             </button>
             {checkout === 'error' ? (
               <p
                 role="alert"
-                className="mt-2 rounded-lg border border-red-400/30 bg-red-500/10 px-3 py-2 text-center text-[10px] leading-snug text-red-200"
+                className="mt-2 rounded-lg border border-status-danger/30 bg-status-danger/10 px-3 py-2 text-center text-[10px] leading-snug text-status-danger"
               >
                 {error}
               </p>
             ) : null}
-            <p className="mt-2 text-center text-[10px] leading-snug text-cream/45">
+            <p className="mt-2 text-center text-[10px] leading-snug text-text-secondary">
               {live
                 ? 'QRIS diproses DineFlow · Xendit. Total akhir sudah termasuk pajak.'
                 : 'Mode demo — pesanan tidak dikirim ke DineFlow.'}

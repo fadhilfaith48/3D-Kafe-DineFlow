@@ -112,28 +112,28 @@ export function InfoCard() {
       aria-modal="true"
       aria-labelledby="zone-card-title"
       tabIndex={-1}
-      className="pointer-events-auto absolute inset-x-3 bottom-3 z-30 max-h-[62svh] overflow-y-auto border border-white/15 bg-[#14100c]/92 shadow-[0_18px_50px_rgba(0,0,0,0.55)] sm:inset-x-auto sm:right-5 sm:bottom-6 sm:w-[24rem] lg:right-8"
-      style={{ visibility: 'hidden', borderRadius: '16px' }}
+      className="pointer-events-auto absolute inset-x-3 bottom-3 z-30 max-h-[62svh] overflow-y-auto rounded-xl border border-border-subtle bg-bg-surface shadow-modal sm:inset-x-auto sm:right-5 sm:bottom-6 sm:w-[24rem] lg:right-8"
+      style={{ visibility: 'hidden' }}
     >
       {/* Pita warna zona */}
-      <div className="h-1.5 w-full" style={{ background: zone.warna }} aria-hidden="true" />
+      <div className="h-1.5 w-full bg-accent-primary" aria-hidden="true" />
 
       <div className="p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-semibold tracking-[0.22em] text-white/60 uppercase">
+            <p className="text-[11px] font-bold tracking-[0.2em] text-accent-primary uppercase">
               Area resto
             </p>
             <h2
               id="zone-card-title"
-              className="mt-1 flex items-center gap-2 text-xl font-semibold text-white"
+              className="mt-1 flex items-center gap-2 text-xl font-semibold text-text-primary"
             >
               <span aria-hidden="true">{zone.ikon}</span>
               {zone.nama}
             </h2>
-            <p className="mt-1 text-sm text-white/85">
-              <span className="font-semibold text-white">{zone.petugas}</span>
-              <span className="text-white/60"> · {zone.peran}</span>
+            <p className="mt-1 text-sm text-text-secondary">
+              <span className="font-semibold text-text-primary">{zone.petugas}</span>
+              <span> · {zone.peran}</span>
             </p>
           </div>
 
@@ -142,35 +142,34 @@ export function InfoCard() {
             type="button"
             onClick={exitFocus}
             aria-label="Tutup kartu info"
-            className="inline-flex shrink-0 items-center justify-center rounded-full border border-white/25 px-2.5 py-1 text-[11px] font-medium text-white/80 transition hover:border-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-lamp"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border-subtle text-text-secondary transition hover:border-accent-primary hover:bg-accent-tint hover:text-accent-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
 
-        <p className="mt-3 text-[13px] leading-relaxed text-white/85">{zone.deskripsi}</p>
+        <p className="mt-3 text-[13px] leading-relaxed text-text-secondary">{zone.deskripsi}</p>
 
         <dl className="mt-4 grid grid-cols-1 gap-2 text-[12px]">
-          <div className="flex gap-2 rounded-lg bg-white/5 px-3 py-2">
-            <dt className="shrink-0 text-white/55">Jam kerja</dt>
-            <dd className="ml-auto font-medium text-white">{zone.jamKerja}</dd>
+          <div className="flex gap-2 rounded-lg border border-border-subtle bg-bg-secondary px-3 py-2">
+            <dt className="shrink-0 text-text-secondary">Jam kerja</dt>
+            <dd className="font-num ml-auto font-medium text-text-primary">{zone.jamKerja}</dd>
           </div>
-          <div className="rounded-lg bg-white/5 px-3 py-2">
-            <dt className="text-white/55">Spesialisasi</dt>
-            <dd className="mt-0.5 leading-snug text-white/90">{zone.spesialisasi}</dd>
+          <div className="rounded-lg border border-border-subtle bg-bg-secondary px-3 py-2">
+            <dt className="text-text-secondary">Spesialisasi</dt>
+            <dd className="mt-0.5 leading-snug text-text-primary">{zone.spesialisasi}</dd>
           </div>
         </dl>
 
         <button
           type="button"
           onClick={exitFocus}
-          className="mt-4 w-full rounded-full px-5 py-2.5 text-sm font-semibold text-white transition focus:outline-none focus-visible:ring-2 focus-visible:ring-lamp"
-          style={{ background: zone.warna }}
+          className="mt-4 w-full rounded-lg bg-accent-primary px-5 py-2.5 text-sm font-semibold text-text-on-accent transition hover:bg-accent-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
         >
           Kembali ke tampak penuh
         </button>
 
-        <p className="mt-2 text-center text-[11px] text-white/55">
+        <p className="mt-2 text-center text-[11px] text-text-secondary">
           Geser untuk memutar · scroll untuk tur ke area berikutnya
         </p>
       </div>

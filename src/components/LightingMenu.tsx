@@ -19,20 +19,20 @@ export function SwitchRow({ label, hint, checked, onToggle }: SwitchRowProps) {
       role="switch"
       aria-checked={checked}
       onClick={onToggle}
-      className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-lamp"
+      className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition hover:bg-bg-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary"
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-xs font-semibold text-cream">{label}</span>
-        <span className="block text-[10px] leading-tight text-cream/55">{hint}</span>
+        <span className="block text-xs font-semibold text-text-primary">{label}</span>
+        <span className="block text-[10px] leading-tight text-text-secondary">{hint}</span>
       </span>
       <span
         aria-hidden="true"
         className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition ${
-          checked ? 'border-lamp bg-lamp/70' : 'border-cream/25 bg-ink/80'
+          checked ? 'border-accent-primary bg-accent-primary' : 'border-border-subtle bg-bg-secondary'
         }`}
       >
         <span
-          className={`inline-block h-3.5 w-3.5 rounded-full bg-cream shadow transition-transform ${
+          className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform ${
             checked ? 'translate-x-[1.15rem]' : 'translate-x-[0.18rem]'
           }`}
         />
@@ -78,10 +78,10 @@ export function LightingMenu() {
         aria-expanded={open}
         aria-haspopup="true"
         aria-label="Pengaturan lightformer"
-        className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-medium transition focus-visible:outline-offset-2 ${
+        className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-medium shadow-card transition focus-visible:outline-offset-2 ${
           open
-            ? 'border-lamp bg-lamp/20 text-cream'
-            : 'border-cream/25 bg-ink/60 text-cream/90 hover:border-cream/50 hover:text-cream'
+            ? 'border-accent-primary bg-accent-tint text-accent-primary'
+            : 'border-border-subtle bg-bg-surface text-text-primary hover:border-accent-primary hover:bg-accent-tint hover:text-accent-primary'
         }`}
       >
         <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
@@ -89,8 +89,8 @@ export function LightingMenu() {
       </button>
 
       {open ? (
-        <div className="absolute top-full right-0 z-40 mt-2 w-64 rounded-xl border border-cream/20 bg-[#14100c]/95 p-3 shadow-[0_18px_45px_rgba(0,0,0,0.55)] backdrop-blur-sm">
-          <p className="mb-1 px-2 text-[10px] font-semibold tracking-[0.2em] text-cream/50 uppercase">
+        <div className="absolute top-full right-0 z-40 mt-2 w-64 rounded-xl border border-border-subtle bg-bg-surface p-3 shadow-dropdown">
+          <p className="mb-1 px-2 text-[10px] font-bold tracking-[0.18em] text-text-secondary uppercase">
             Lightformer
           </p>
           <SwitchRow
@@ -105,7 +105,7 @@ export function LightingMenu() {
             checked={circleOn}
             onToggle={toggle('circle')}
           />
-          <p className="mt-2 border-t border-cream/10 px-2 pt-2 text-[10px] leading-snug text-cream/45">
+          <p className="mt-2 border-t border-border-subtle px-2 pt-2 text-[10px] leading-snug text-text-secondary">
             Perubahan langsung terlihat di refleksi material.
           </p>
         </div>
