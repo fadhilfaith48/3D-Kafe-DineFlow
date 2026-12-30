@@ -3,6 +3,7 @@ import {
   FALLBACK_MENU_ITEMS,
   cartKey,
   defaultVariant,
+  filterMenuItems,
   formatRupiah,
   parseCartKey,
   unitPrice,
@@ -36,6 +37,40 @@ describe('katalog menu DineFlow', () => {
     const mieAyam = FALLBACK_MENU_ITEMS.find((item) => item.code === '#M03')!
     expect(defaultVariant(mieAyam)?.name).toBe('Original')
     expect(unitPrice(mieAyam, defaultVariant(mieAyam))).toBe(16000)
+  })
+
+  it('menampilkan semua menu saat pencarian kosong atau hanya spasi', () => {
+    expect(filterMenuItems(FALLBACK_MENU_ITEMS, '')).toHaveLength(
+      FALLBACK_MENU_ITEMS.length,
+    )
+    expect(filterMenuItems(FALLBACK_MENU_ITEMS, '   ')).toHaveLength(
+      FALLBACK_MENU_ITEMS.length,
+    )
+  })
+
+  it('mencari berdasarkan nama tanpa membedakan huruf besar/kecil', () => {
+    const results = filterMenuItems(FALLBACK_MENU_ITEMS, 'KOPI')
+    expect(results.map((item) => item.name)).toEqual(['Kopi Hitam'])
+  })
+
+  it('mencari berdasarkan deskripsi dan memperhatikan setiap kata', () => {
+    // Sate Ayam (#M04) dan Gado-Gado sama-sama berdeskripsi "...bumbu kacang".
+    const byDescription = filterMenuItems(FALLBACK_MENU_ITEMS, 'bumbu kacang')
+    expect(byDescription.map((item) => item.code)).toEqual(['#M04', '#M05'])
+
+    // Urutan kata tidak penting: "kacang bumbu" menemukan hasil yang sama.
+    const reversed = filterMenuItems(FALLBACK_MENU_ITEMS, 'kacang bumbu')
+    expect(reversed.map((item) => item.id)).toEqual(
+      byDescription.map((item) => item.id),
+    )
+  })
+
+  it('tidak error pada deskripsi null dan mengembalikan kosong bila tak cocok', () => {
+    // Es Teh Manis (#M08) berdeskripsi null; tetap ditemukan lewat nama.
+    const byName = filterMenuItems(FALLBACK_MENU_ITEMS, 'es teh')
+    expect(byName.map((item) => item.code)).toContain('#M08')
+
+    expect(filterMenuItems(FALLBACK_MENU_ITEMS, 'rendang')).toEqual([])
   })
 
   it('membuat dan mem-parse kunci keranjang beserta varian', () => {

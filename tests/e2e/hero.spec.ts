@@ -9,6 +9,32 @@ test('hero tampil dan CTA menuju menu', async ({ page }) => {
   await expect(page.locator('#menu')).toBeInViewport()
 })
 
+test('pencarian menu menyaring berdasarkan nama dan deskripsi', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('#menu-search').scrollIntoViewIfNeeded()
+
+  const search = page.getByLabel(/cari menu berdasarkan nama atau deskripsi/i)
+  await expect(search).toBeVisible()
+  await expect(page.locator('#menu li[data-card]')).toHaveCount(20)
+
+  // "bumbu kacang" hanya ada di deskripsi Sate Ayam dan Gado-Gado.
+  await search.fill('bumbu kacang')
+  await expect(page.locator('#menu li[data-card]')).toHaveCount(2)
+  await expect(page.locator('#menu')).toContainText('Sate Ayam')
+  await expect(page.locator('#menu')).toContainText('Gado-Gado')
+  await expect(page.locator('#menu')).not.toContainText('Kopi Hitam')
+  await expect(page.getByText(/2 menu untuk “bumbu kacang”/i)).toBeVisible()
+
+  // Kata yang tidak cocok menampilkan keadaan kosong dan tombol reset.
+  await search.fill('rendang')
+  await expect(page.locator('#menu li[data-card]')).toHaveCount(0)
+  await expect(page.getByText(/tidak ada menu yang cocok/i)).toBeVisible()
+
+  await page.getByRole('button', { name: /reset pencarian/i }).click()
+  await expect(search).toHaveValue('')
+  await expect(page.locator('#menu li[data-card]')).toHaveCount(20)
+})
+
 test('fallback tampil saat 3D dimatikan', async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem(

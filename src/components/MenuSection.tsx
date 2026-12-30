@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
-import { formatRupiah } from '../data/menu'
+import { Search, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { filterMenuItems, formatRupiah } from '../data/menu'
 import { gsap } from '../lib/gsap'
 import { useHeroStore } from '../store/useHeroStore'
 import { useMenuStore } from '../store/useMenuStore'
@@ -10,8 +11,18 @@ import { useMenuStore } from '../store/useMenuStore'
  */
 export function MenuSection() {
   const section = useRef<HTMLElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   const reducedMotion = useHeroStore((state) => state.reducedMotion)
   const menu = useMenuStore((state) => state.items)
+  const [query, setQuery] = useState('')
+
+  const trimmedQuery = query.trim()
+  const filteredMenu = useMemo(() => filterMenuItems(menu, query), [menu, query])
+
+  const clearSearch = () => {
+    setQuery('')
+    inputRef.current?.focus()
+  }
 
   useEffect(() => {
     const element = section.current
@@ -76,43 +87,102 @@ export function MenuSection() {
           </dl>
         </div>
 
-        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {menu.map((item) => (
-            <li
-              key={item.id}
-              data-card
-              className="group relative flex flex-col justify-between rounded-xl border border-border-subtle bg-bg-surface p-6 shadow-card transition duration-200 hover:-translate-y-0.5 hover:border-accent-primary/40 hover:shadow-dropdown"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="font-display text-lg font-semibold text-text-primary">
-                    {item.name}
-                  </h3>
-                  <span className="font-num shrink-0 rounded-full bg-accent-tint px-2.5 py-1 text-[10px] font-bold tracking-[0.1em] text-accent-primary uppercase">
-                    {item.code}
-                  </span>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full max-w-md">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-text-secondary"
+            />
+            <label htmlFor="menu-search" className="sr-only">
+              Cari menu berdasarkan nama atau deskripsi
+            </label>
+            <input
+              id="menu-search"
+              ref={inputRef}
+              type="text"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') clearSearch()
+              }}
+              placeholder="Cari menu... mis. nasi goreng, es teh"
+              autoComplete="off"
+              className="w-full rounded-xl border border-border-subtle bg-bg-surface py-2.5 pr-10 pl-10 text-sm text-text-primary shadow-card transition placeholder:text-text-secondary/60 hover:border-accent-primary/40 focus:border-accent-primary focus:outline-none"
+            />
+            {query ? (
+              <button
+                type="button"
+                onClick={clearSearch}
+                aria-label="Hapus pencarian"
+                className="absolute top-1/2 right-2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-text-secondary transition hover:bg-accent-tint hover:text-accent-primary focus-visible:outline-offset-2"
+              >
+                <X aria-hidden="true" className="h-4 w-4" />
+              </button>
+            ) : null}
+          </div>
+          <p aria-live="polite" className="shrink-0 text-xs text-text-secondary">
+            {trimmedQuery
+              ? `${filteredMenu.length} menu untuk “${trimmedQuery}” dari ${menu.length} menu`
+              : `${menu.length} menu tersedia`}
+          </p>
+        </div>
+
+        {filteredMenu.length > 0 ? (
+          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredMenu.map((item) => (
+              <li
+                key={item.id}
+                data-card
+                className="group relative flex flex-col justify-between rounded-xl border border-border-subtle bg-bg-surface p-6 shadow-card transition duration-200 hover:-translate-y-0.5 hover:border-accent-primary/40 hover:shadow-dropdown"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="font-display text-lg font-semibold text-text-primary">
+                      {item.name}
+                    </h3>
+                    <span className="font-num shrink-0 rounded-full bg-accent-tint px-2.5 py-1 text-[10px] font-bold tracking-[0.1em] text-accent-primary uppercase">
+                      {item.code}
+                    </span>
+                  </div>
+                  <p className="mt-2.5 text-sm leading-relaxed text-text-secondary">
+                    {item.description || 'Tersedia untuk pemesanan mandiri.'}
+                  </p>
                 </div>
-                <p className="mt-2.5 text-sm leading-relaxed text-text-secondary">
-                  {item.description || 'Tersedia untuk pemesanan mandiri.'}
-                </p>
-              </div>
-              <div className="mt-6 flex items-baseline justify-between gap-2">
-                <p className="font-num text-lg font-semibold text-accent-primary">
-                  {formatRupiah(item.price)}
-                </p>
-                {!item.available ? (
-                  <span className="rounded-full bg-status-danger/15 px-2.5 py-0.5 text-[11px] font-bold text-status-danger uppercase">
-                    Habis
-                  </span>
-                ) : item.variants.length > 0 ? (
-                  <span className="text-[11px] font-medium text-text-secondary">
-                    {item.variants.length} varian
-                  </span>
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ul>
+                <div className="mt-6 flex items-baseline justify-between gap-2">
+                  <p className="font-num text-lg font-semibold text-accent-primary">
+                    {formatRupiah(item.price)}
+                  </p>
+                  {!item.available ? (
+                    <span className="rounded-full bg-status-danger/15 px-2.5 py-0.5 text-[11px] font-bold text-status-danger uppercase">
+                      Habis
+                    </span>
+                  ) : item.variants.length > 0 ? (
+                    <span className="text-[11px] font-medium text-text-secondary">
+                      {item.variants.length} varian
+                    </span>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="mt-10 rounded-xl border border-border-subtle bg-bg-surface p-8 text-center shadow-card">
+            <p className="font-display text-lg font-semibold text-text-primary">
+              Tidak ada menu yang cocok
+            </p>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-text-secondary">
+              Tidak ditemukan menu untuk “{trimmedQuery}”. Coba kata lain, mis. “ayam” atau
+              “kopi”.
+            </p>
+            <button
+              type="button"
+              onClick={clearSearch}
+              className="mt-5 rounded-lg bg-accent-primary px-5 py-2.5 text-sm font-semibold text-text-on-accent transition hover:bg-accent-primary-hover focus-visible:outline-offset-2"
+            >
+              Reset pencarian
+            </button>
+          </div>
+        )}
 
         <div className="mt-12 flex flex-col items-start justify-between gap-4 rounded-xl border border-border-subtle bg-bg-surface p-6 shadow-card sm:flex-row sm:items-center">
           <div>

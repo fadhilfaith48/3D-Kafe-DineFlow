@@ -130,6 +130,26 @@ export const formatRupiah = (value: number) =>
     maximumFractionDigits: 0,
   }).format(value)
 
+/**
+ * Saring item menu berdasarkan nama dan deskripsi.
+ *
+ * Pencarian dilakukan langsung saat pengguna mengetik: hasil kosong
+ * berarti semua item tampil. Setiap kata pada query harus ditemukan
+ * (tidak peka huruf besar/kecil) pada nama atau deskripsi item, sehingga
+ * urutan kata tidak penting — mis. "kacang bumbu" tetap menemukan item
+ * berdeskripsi "bumbu kacang". Deskripsi `null` dianggap kosong.
+ */
+export function filterMenuItems(items: MenuItem[], query: string): MenuItem[] {
+  const normalized = query.trim().toLowerCase()
+  if (!normalized) return items
+
+  const tokens = normalized.split(/\s+/u)
+  return items.filter((item) => {
+    const haystack = `${item.name} ${item.description ?? ''}`.toLowerCase()
+    return tokens.every((token) => haystack.includes(token))
+  })
+}
+
 /** Kunci keranjang yang membedakan varian dari item yang sama. */
 export function cartKey(menuItemId: number, variantId = 0): string {
   return variantId > 0 ? `${menuItemId}:${variantId}` : `${menuItemId}`
