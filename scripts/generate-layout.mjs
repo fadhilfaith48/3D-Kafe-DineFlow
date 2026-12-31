@@ -189,6 +189,15 @@ addObject({
 
 // ── Dapur terbuka di sisi barat ─────────────────────────────
 addObject({
+  id: 'chef_bima',
+  type: 'character',
+  model: 'chef.glb',
+  position: [-8.3, 0, -5.12],
+  rotation: [0, 0, 0],
+  animation: 'cooking',
+  zone: 'kitchen',
+})
+addObject({
   id: 'kitchen_island',
   type: 'appliance',
   model: 'kitchen_island.glb',
@@ -216,18 +225,21 @@ addObject({
   position: [-8, 2.75, -4.35],
   zone: 'kitchen',
 })
+// Panci digeser ke ujung timur rak dan digantung lebih tinggi agar tidak
+// menutupi kepala Chef Bima (ia berdiri di x=-8.3, tepat di belakang grill)
+// dari kamera fokus dapur.
 addObject({
   id: 'copper_pot_01',
   type: 'decor',
   model: 'copper_pot.glb',
-  position: [-8.35, 2.09, -4.35],
+  position: [-7.85, 2.28, -4.35],
   zone: 'kitchen',
 })
 addObject({
   id: 'copper_pot_02',
   type: 'decor',
   model: 'copper_pot.glb',
-  position: [-7.65, 2.09, -4.35],
+  position: [-7.15, 2.28, -4.35],
   zone: 'kitchen',
 })
 
