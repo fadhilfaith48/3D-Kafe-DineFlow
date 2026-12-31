@@ -13,6 +13,7 @@ import {
   tableIdFromDineflowNumber,
   validateLayout,
 } from '../../src/data/sceneLayout'
+import { WAITER_ROUTE } from '../../src/data/waiterRoute'
 
 const tables = CAFE_LAYOUT.objects.filter((object) => object.type === 'table')
 const chairs = CAFE_LAYOUT.objects.filter((object) => object.type === 'chair')
@@ -111,6 +112,29 @@ describe('layout kafe 20 × 12', () => {
     expect(island).toBeDefined()
     expect(chef!.position[0]).toBeCloseTo(island!.position[0] - 0.3, 1)
     expect(chef!.position[2]).toBeLessThan(island!.position[2])
+  })
+
+  it('Andi pelayan beranimasi walking dan rutenya bebas dari meja', () => {
+    const waiter = CAFE_LAYOUT.objects.find((object) => object.id === 'waiter_andi')
+    expect(waiter).toMatchObject({
+      type: 'character',
+      model: 'waiter.glb',
+      animation: 'walking',
+      zone: 'makan',
+    })
+    expect(MODEL_CATALOG.models.waiter).toBeDefined()
+    // Posisi awal = titik ambil pesanan rute (WAITER_ROUTE[0]).
+    expect(waiter!.position[0]).toBeCloseTo(WAITER_ROUTE[0].p[0], 2)
+    expect(waiter!.position[2]).toBeCloseTo(WAITER_ROUTE[0].p[1], 2)
+    // Setiap waypoint tidak masuk footprint meja yang diperluas
+    // (meja 1,2×0,8 m + kursi ±0,86 m; batas aman 1,05×0,95 m dari pusat).
+    for (const waypoint of WAITER_ROUTE) {
+      for (const table of tables) {
+        const dx = Math.abs(waypoint.p[0] - table.position[0])
+        const dz = Math.abs(waypoint.p[1] - table.position[2])
+        expect(dx < 1.05 && dz < 0.95, `${waypoint.p} menabrak ${table.id}`).toBe(false)
+      }
+    }
   })
 
   it('lampu memakai intensity 22 dan lightformer yang dapat di-toggle', () => {
