@@ -98,6 +98,14 @@ async function verifyModels() {
         'chef: klip animasi Cooking tidak ditemukan',
       )
     }
+    if (item.name === 'waiter') {
+      for (const clip of ['Walking', 'Idle']) {
+        check(
+          doc.getRoot().listAnimations().some((animation) => animation.getName() === clip),
+          `waiter: klip animasi ${clip} tidak ditemukan`,
+        )
+      }
+    }
   }
   check(bytes <= BUDGET.totalModelsBytes, `Total GLB ${bytes} B melebihi budget`)
   return { ...manifest.totals, verifiedBytes: bytes, verifiedTriangles: triangles }

@@ -605,11 +605,49 @@
           0.18
         ]
       }
+    },
+    {
+      "name": "waiter",
+      "file": "waiter.glb",
+      "bytes": 48840,
+      "triangles": 1396,
+      "materials": [
+        "pants",
+        "shoe",
+        "shirt",
+        "vest",
+        "chef_white",
+        "apron",
+        "skin",
+        "neckerchief",
+        "hair",
+        "art_terracotta",
+        "steel",
+        "ceramic",
+        "steel_dark",
+        "pastry"
+      ],
+      "animations": [
+        "Walking",
+        "Idle"
+      ],
+      "bounds": {
+        "min": [
+          -0.19,
+          -0.48,
+          -0.142
+        ],
+        "max": [
+          0.19,
+          0.58,
+          0.18
+        ]
+      }
     }
   ],
   "totals": {
-    "files": 25,
-    "bytes": 213696,
-    "triangles": 11726
+    "files": 26,
+    "bytes": 262536,
+    "triangles": 13122
   }
 }

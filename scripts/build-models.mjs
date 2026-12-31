@@ -631,6 +631,158 @@ function buildChef() {
   return { doc, buffer, parts, root, animations: [{ name: 'Cooking', tracks }] }
 }
 
+/**
+ * Andi pelayan — kerangka & nama tulang sama dengan barista/chef.
+ * Tangan kiri selalu dalam pose bawa nampan (lengan atas turun,
+ * lengan bawah horizontal ke depan, nampan datar + cangkir & piring
+ * di atasnya); pose ini konstan di kedua klip agar nampan tidak miring.
+ * Klip 'Walking' (langkah 1 dtk): kaki bergantian, lutut menekuk saat
+ * kaki maju, lengan kanan mengayun. Klip 'Idle': berdiri bawa nampan.
+ */
+function buildWaiter() {
+  const doc = new Document()
+  const buffer = doc.createBuffer()
+  const parts = []
+  const nodes = new Map()
+
+  const node = (name, parent = null, position = [0, 0, 0]) => {
+    const n = doc.createNode(name)
+    n.setTranslation(position)
+    if (parent) parent.addChild(n)
+    nodes.set(name, n)
+    return n
+  }
+
+  const root = node('Waiter')
+  const hips = node('Hips', root, [0, 0.92, 0])
+  const torso = node('Torso', hips, [0, 0.12, 0])
+  const head = node('Head', torso, [0, 0.42, 0])
+  const shoulderL = node('ShoulderL', torso, [-0.235, 0.33, 0])
+  const shoulderR = node('ShoulderR', torso, [0.235, 0.33, 0])
+  const elbowL = node('ElbowL', shoulderL, [0, -0.3, 0])
+  const elbowR = node('ElbowR', shoulderR, [0, -0.3, 0])
+  const hipL = node('HipL', hips, [-0.11, 0, 0])
+  const hipR = node('HipR', hips, [0.11, 0, 0])
+  const kneeL = node('KneeL', hipL, [0, -0.4, 0])
+  const kneeR = node('KneeR', hipR, [0, -0.4, 0])
+
+  // Panggul & kaki.
+  parts.push(partFor(hips, geo.box(0.3, 0.16, 0.22), 'pants', mat(0, 0, 0)))
+  for (const [hip, knee, side] of [
+    [hipL, kneeL, -1],
+    [hipR, kneeR, 1],
+  ]) {
+    parts.push(partFor(hip, geo.cyl(0.075, 0.065, 0.4, 10), 'pants', mat(0, -0.2, 0)))
+    parts.push(partFor(knee, geo.cyl(0.062, 0.05, 0.4, 10), 'pants', mat(0, -0.2, 0)))
+    parts.push(partFor(knee, geo.box(0.11, 0.09, 0.25), 'shoe', mat(0, -0.41, 0.05 + side * 0.005)))
+  }
+
+  // Torso: kemeja terang + vest hijau dua panel depan & belakang + celemek pendek.
+  parts.push(partFor(torso, geo.box(0.36, 0.5, 0.22), 'shirt', mat(0, 0.25, 0)))
+  for (const bx of [-0.095, 0.095]) {
+    parts.push(partFor(torso, geo.box(0.12, 0.44, 0.022), 'vest', mat(bx, 0.26, 0.115)))
+  }
+  // Punggung tanpa vest: panel belakang penuh terlihat seperti ransel dari kamera.
+  parts.push(partFor(torso, geo.box(0.31, 0.16, 0.025), 'chef_white', mat(0, 0.04, 0.12)))
+  parts.push(partFor(torso, geo.box(0.33, 0.04, 0.035), 'apron', mat(0, 0.13, 0.125)))
+  parts.push(partFor(torso, geo.cyl(0.055, 0.06, 0.1, 8), 'skin', mat(0, 0.53, 0)))
+  // Dasibow merah kecil.
+  parts.push(partFor(torso, geo.box(0.055, 0.03, 0.018), 'neckerchief', mat(-0.028, 0.47, 0.115, 0, 0, 0.7)))
+  parts.push(partFor(torso, geo.box(0.055, 0.03, 0.018), 'neckerchief', mat(0.028, 0.47, 0.115, 0, 0, -0.7)))
+
+  // Kepala & wajah (rambut pendek, tanpa topi/kumis agar beda dari chef).
+  parts.push(partFor(head, geo.sphere(0.115, 12, 9), 'skin', mat(0, 0.1, 0)))
+  parts.push(partFor(head, geo.sphere(0.122, 12, 8), 'hair', mat(0, 0.15, -0.02, 0, 0, 0, 1, 0.68, 1)))
+  parts.push(partFor(head, geo.box(0.035, 0.025, 0.012), 'hair', mat(-0.042, 0.105, 0.108)))
+  parts.push(partFor(head, geo.box(0.035, 0.025, 0.012), 'hair', mat(0.042, 0.105, 0.108)))
+  parts.push(partFor(head, geo.box(0.05, 0.012, 0.012), 'art_terracotta', mat(0, 0.045, 0.11)))
+  parts.push(partFor(head, geo.sphere(0.02, 6, 5), 'skin', mat(0, 0.075, 0.115)))
+
+  // Lengan kemeja; lengan kiri pose bawa nampan dikunci di klip.
+  for (const [shoulder, elbow, side] of [
+    [shoulderL, elbowL, -1],
+    [shoulderR, elbowR, 1],
+  ]) {
+    parts.push(partFor(shoulder, geo.cyl(0.062, 0.052, 0.3, 10), 'shirt', mat(0, -0.15, 0)))
+    parts.push(partFor(elbow, geo.cyl(0.05, 0.042, 0.27, 10), 'skin', mat(0, -0.135, 0)))
+    parts.push(partFor(elbow, geo.sphere(0.052, 8, 6), 'skin', mat(0, -0.29, 0)))
+    parts.push(partFor(shoulder, geo.box(0.02, 0.07, 0.07), 'vest', mat(side * 0.055, -0.1, 0.02)))
+  }
+
+  // Nampan di tangan kiri. Di ruang lokal ElbowL, "atas" dunia (setelah
+  // rotasi lengan ±-1,55 rad) adalah sumbu +Z lokal, jadi silinder nampan
+  // diputar rx 90° dan ditaruh sedikit di atas telapak (hand di y=-0,29).
+  parts.push(partFor(elbowL, geo.cyl(0.19, 0.19, 0.015, 20), 'steel', mat(0, -0.29, 0.045, Math.PI / 2)))
+  parts.push(partFor(elbowL, geo.cyl(0.034, 0.028, 0.055, 10), 'ceramic', mat(0.055, -0.345, 0.08, Math.PI / 2)))
+  parts.push(partFor(elbowL, geo.cyl(0.075, 0.06, 0.014, 14), 'steel_dark', mat(-0.06, -0.235, 0.075, Math.PI / 2)))
+  parts.push(partFor(elbowL, geo.sphere(0.045, 10, 7), 'pastry', mat(-0.06, -0.235, 0.095, 0, 0, 0, 1, 0.65, 1)))
+
+  const CARRY_L = () => [-0.25, 0, 0.1]
+  const CARRY_EL = () => [-1.3, 0, 0]
+
+  const makeTracks = (motion, times) => {
+    const tracks = []
+    for (const [name, sample] of Object.entries(motion)) {
+      const animatedNode = nodes.get(name)
+      const quaternions = times.map((time) => {
+        const [rx, ry, rz] = sample(time)
+        return new THREE.Quaternion()
+          .setFromEuler(new THREE.Euler(rx, ry, rz))
+          .toArray()
+      })
+      tracks.push({ node: animatedNode, times, quaternions })
+    }
+    return tracks
+  }
+
+  // Walking: siklus langkah 1 detik (2 langkah ±0,75 m ≈ kecepatan 1,5 m/dtk).
+  const walkTimes = [0, 0.25, 0.5, 0.75, 1]
+  const wsin = (t) => Math.sin((t / 1) * Math.PI * 2)
+  const wcos = (t) => Math.cos((t / 1) * Math.PI * 2)
+  const walkMotion = {
+    Hips: (t) => [0, wsin(t) * 0.03, wsin(t) * 0.045],
+    Torso: (t) => [0.06, wsin(t) * 0.06, wcos(t) * 0.02],
+    Head: (t) => [0.08, -wsin(t) * 0.04, 0],
+    ShoulderL: CARRY_L,
+    ElbowL: CARRY_EL,
+    ShoulderR: (t) => [wsin(t) * 0.38, 0, -0.05],
+    ElbowR: (t) => [-0.28 + wsin(t) * 0.12, 0, 0],
+    HipL: (t) => [-wsin(t) * 0.5, 0, 0],
+    HipR: (t) => [wsin(t) * 0.5, 0, 0],
+    KneeL: (t) => [0.1 + 0.5 * Math.max(0, -wsin(t + 0.08)), 0, 0],
+    KneeR: (t) => [0.1 + 0.5 * Math.max(0, wsin(t + 0.08)), 0, 0],
+  }
+
+  // Idle bawa nampan: napas halus + kepala menoleh sesekali.
+  const idleTimes = [0, 1.5, 3, 4.5, 6]
+  const isin = (t) => Math.sin((t / 6) * Math.PI * 2)
+  const icos = (t) => Math.cos((t / 6) * Math.PI * 2)
+  const idleMotion = {
+    Hips: (t) => [0, isin(t) * 0.015, isin(t) * 0.01],
+    Torso: (t) => [0.02 + isin(t) * 0.012, icos(t) * 0.02, 0],
+    Head: (t) => [0.12, isin(t + 0.4) * 0.09, 0],
+    ShoulderL: CARRY_L,
+    ElbowL: CARRY_EL,
+    ShoulderR: (t) => [-0.05 + isin(t) * 0.03, 0, -0.03],
+    ElbowR: (t) => [-0.22 + isin(t) * 0.04, 0, 0],
+    HipL: () => [0, 0, 0],
+    HipR: () => [0, 0, 0],
+    KneeL: () => [0.04, 0, 0],
+    KneeR: () => [0.04, 0, 0],
+  }
+
+  return {
+    doc,
+    buffer,
+    parts,
+    root,
+    animations: [
+      { name: 'Walking', tracks: makeTracks(walkMotion, walkTimes) },
+      { name: 'Idle', tracks: makeTracks(idleMotion, idleTimes) },
+    ],
+  }
+}
+
 async function main() {
   await fs.mkdir(OUT, { recursive: true })
 
@@ -675,6 +827,11 @@ async function main() {
   const chef = await writeAnimatedModel({ name: 'chef', ...buildChef() }, OUT)
   console.log(
     `${'chef'.padEnd(16)} ${String(chef.triangles).padStart(5)} tri  ${(chef.bytes / 1024).toFixed(1).padStart(7)} KB  clip: ${chef.animations.join(', ')}`,
+  )
+
+  const waiter = await writeAnimatedModel({ name: 'waiter', ...buildWaiter() }, OUT)
+  console.log(
+    `${'waiter'.padEnd(16)} ${String(waiter.triangles).padStart(5)} tri  ${(waiter.bytes / 1024).toFixed(1).padStart(7)} KB  clip: ${waiter.animations.join(', ')}`,
   )
 
   const manifest = {

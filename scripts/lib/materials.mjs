@@ -56,6 +56,7 @@ export const MATERIALS = {
   hair: { color: '#2A1A12', roughness: 0.72, metallic: 0 },
   shirt: { color: '#F0E3CE', roughness: 0.85, metallic: 0 },
   chef_white: { color: '#F7F3EA', roughness: 0.85, metallic: 0 },
+  vest: { color: '#2F4A3C', roughness: 0.85, metallic: 0 },
   neckerchief: { color: '#B33A2B', roughness: 0.8, metallic: 0 },
   apron: { color: '#6B3E26', roughness: 0.78, metallic: 0 },
   pants: { color: '#33302F', roughness: 0.86, metallic: 0 },
