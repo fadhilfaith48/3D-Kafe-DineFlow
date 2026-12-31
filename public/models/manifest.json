@@ -216,12 +216,13 @@
     {
       "name": "kitchen_island",
       "file": "kitchen_island.glb",
-      "bytes": 6404,
-      "triangles": 468,
+      "bytes": 9372,
+      "triangles": 904,
       "materials": [
         "steel",
         "steel_dark",
         "metal",
+        "pastry",
         "brass"
       ],
       "bounds": {
@@ -232,7 +233,7 @@
         ],
         "max": [
           1.04,
-          0.92,
+          0.957,
           0.51
         ]
       }
@@ -570,11 +571,45 @@
           0.18
         ]
       }
+    },
+    {
+      "name": "chef",
+      "file": "chef.glb",
+      "bytes": 48092,
+      "triangles": 1724,
+      "materials": [
+        "pants",
+        "shoe",
+        "chef_white",
+        "metal",
+        "apron",
+        "skin",
+        "neckerchief",
+        "hair",
+        "art_terracotta",
+        "steel",
+        "steel_dark"
+      ],
+      "animations": [
+        "Cooking"
+      ],
+      "bounds": {
+        "min": [
+          -0.185,
+          -0.615,
+          -0.14
+        ],
+        "max": [
+          0.185,
+          0.58,
+          0.18
+        ]
+      }
     }
   ],
   "totals": {
-    "files": 24,
-    "bytes": 162636,
-    "triangles": 9566
+    "files": 25,
+    "bytes": 213696,
+    "triangles": 11726
   }
 }

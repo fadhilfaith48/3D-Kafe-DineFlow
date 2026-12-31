@@ -8,11 +8,11 @@
     "audioBytes": 1572864
   },
   "models": {
-    "files": 24,
-    "bytes": 162636,
-    "triangles": 9566,
-    "verifiedBytes": 162636,
-    "verifiedTriangles": 9566
+    "files": 25,
+    "bytes": 213696,
+    "triangles": 11726,
+    "verifiedBytes": 213696,
+    "verifiedTriangles": 11726
   },
   "textures": {
     "materials": 7,

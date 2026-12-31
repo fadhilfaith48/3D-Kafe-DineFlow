@@ -147,7 +147,7 @@
     },
     "kitchen_island": {
       "file": "kitchen_island.glb",
-      "triangles": 468,
+      "triangles": 904,
       "bounds": {
         "min": [
           -1.04,
@@ -156,7 +156,7 @@
         ],
         "max": [
           1.04,
-          0.92,
+          0.957,
           0.51
         ]
       }
@@ -384,11 +384,27 @@
           0.18
         ]
       }
+    },
+    "chef": {
+      "file": "chef.glb",
+      "triangles": 1724,
+      "bounds": {
+        "min": [
+          -0.185,
+          -0.615,
+          -0.14
+        ],
+        "max": [
+          0.185,
+          0.58,
+          0.18
+        ]
+      }
     }
   },
   "totals": {
-    "files": 24,
-    "bytes": 162636,
-    "triangles": 9566
+    "files": 25,
+    "bytes": 213696,
+    "triangles": 11726
   }
 }

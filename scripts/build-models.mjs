@@ -192,6 +192,12 @@ function buildKitchenIsland() {
   for (let i = 0; i < 8; i += 1) {
     b.add(geo.box(0.06, 0.02, 0.62), 'steel_dark', mat(-0.65 + i * 0.1, 0.91, 0))
   }
+  // Wajan di atas grill (dihadap Chef Bima): badan, bibir, nasi goreng,
+  // dan gagang yang mengarah miring ke tangan kirinya.
+  b.add(geo.cyl(0.17, 0.145, 0.04, 18), 'metal', mat(-0.3, 0.925, -0.15))
+  b.add(geo.torus(0.165, 0.014, 6, 24), 'metal', mat(-0.3, 0.945, -0.15, Math.PI / 2))
+  b.add(geo.cyl(0.135, 0.135, 0.018, 16), 'pastry', mat(-0.3, 0.948, -0.15))
+  b.add(geo.box(0.035, 0.018, 0.28), 'metal', mat(-0.4, 0.94, -0.31, 0, 0.45))
   // Oven + kenop.
   b.add(geo.box(0.78, 0.44, 0.03), 'metal', mat(0.45, 0.48, 0.465))
   b.add(geo.box(0.62, 0.3, 0.015), 'steel_dark', mat(0.45, 0.48, 0.485))
@@ -509,6 +515,122 @@ function buildBarista() {
   return { doc, buffer, parts, root, animations: [{ name: 'Idle', tracks }] }
 }
 
+/**
+ * Chef Bima — kerangka & nama tulang sama persis dengan barista
+ * (Hips/Torso/Head/ShoulderR/ElbowR/…) agar renderer karakter bisa
+ * dipakai ulang. Bedanya: jaket chef putih, toque tinggi, syal leher,
+ * spatula di tangan kanan, dan klip 'Cooking' (tangan kanan mengaduk,
+ * tangan kiri menahan gagang wajan, kepala menunduk ke wajan).
+ */
+function buildChef() {
+  const doc = new Document()
+  const buffer = doc.createBuffer()
+  const parts = []
+  const nodes = new Map()
+
+  const node = (name, parent = null, position = [0, 0, 0]) => {
+    const n = doc.createNode(name)
+    n.setTranslation(position)
+    if (parent) parent.addChild(n)
+    nodes.set(name, n)
+    return n
+  }
+
+  const root = node('Chef')
+  const hips = node('Hips', root, [0, 0.92, 0])
+  const torso = node('Torso', hips, [0, 0.12, 0])
+  const head = node('Head', torso, [0, 0.42, 0])
+  const shoulderL = node('ShoulderL', torso, [-0.235, 0.33, 0])
+  const shoulderR = node('ShoulderR', torso, [0.235, 0.33, 0])
+  const elbowL = node('ElbowL', shoulderL, [0, -0.3, 0])
+  const elbowR = node('ElbowR', shoulderR, [0, -0.3, 0])
+  const hipL = node('HipL', hips, [-0.11, 0, 0])
+  const hipR = node('HipR', hips, [0.11, 0, 0])
+  const kneeL = node('KneeL', hipL, [0, -0.4, 0])
+  const kneeR = node('KneeR', hipR, [0, -0.4, 0])
+
+  // Panggul & kaki (celana dapur kotak-kotak disederhanakan gelap).
+  parts.push(partFor(hips, geo.box(0.3, 0.16, 0.22), 'pants', mat(0, 0, 0)))
+  for (const [hip, knee, side] of [
+    [hipL, kneeL, -1],
+    [hipR, kneeR, 1],
+  ]) {
+    parts.push(partFor(hip, geo.cyl(0.075, 0.065, 0.4, 10), 'pants', mat(0, -0.2, 0)))
+    parts.push(partFor(knee, geo.cyl(0.062, 0.05, 0.4, 10), 'pants', mat(0, -0.2, 0)))
+    parts.push(partFor(knee, geo.box(0.11, 0.09, 0.25), 'shoe', mat(0, -0.41, 0.05 + side * 0.005)))
+  }
+
+  // Torso: jaket chef putih dua baris kancing + celemek pinggang.
+  parts.push(partFor(torso, geo.box(0.37, 0.5, 0.23), 'chef_white', mat(0, 0.25, 0)))
+  for (const bx of [-0.065, 0.065]) {
+    for (const by of [0.16, 0.27, 0.38]) {
+      parts.push(partFor(torso, geo.cyl(0.011, 0.011, 0.014, 8), 'metal', mat(bx, by, 0.117, Math.PI / 2)))
+    }
+  }
+  parts.push(partFor(torso, geo.box(0.31, 0.3, 0.025), 'apron', mat(0, 0.08, 0.12)))
+  parts.push(partFor(torso, geo.box(0.33, 0.045, 0.035), 'apron', mat(0, 0.23, 0.125)))
+  parts.push(partFor(torso, geo.cyl(0.055, 0.06, 0.1, 8), 'skin', mat(0, 0.53, 0)))
+  // Syal leher merah khas koki.
+  parts.push(partFor(torso, geo.torus(0.072, 0.026, 6, 14), 'neckerchief', mat(0, 0.49, 0, Math.PI / 2)))
+  parts.push(partFor(torso, geo.box(0.045, 0.085, 0.018), 'neckerchief', mat(0, 0.42, 0.115, 0, 0, Math.PI / 4)))
+
+  // Kepala, wajah (alis, kumis, senyum), dan toque chef yang tinggi.
+  parts.push(partFor(head, geo.sphere(0.115, 12, 9), 'skin', mat(0, 0.1, 0)))
+  parts.push(partFor(head, geo.sphere(0.122, 12, 8), 'hair', mat(0, 0.15, -0.018, 0, 0, 0, 1, 0.66, 1)))
+  parts.push(partFor(head, geo.box(0.035, 0.025, 0.012), 'hair', mat(-0.042, 0.105, 0.108)))
+  parts.push(partFor(head, geo.box(0.035, 0.025, 0.012), 'hair', mat(0.042, 0.105, 0.108)))
+  parts.push(partFor(head, geo.box(0.07, 0.018, 0.012), 'hair', mat(0, 0.048, 0.11)))
+  parts.push(partFor(head, geo.box(0.05, 0.012, 0.012), 'art_terracotta', mat(0, 0.03, 0.11)))
+  parts.push(partFor(head, geo.sphere(0.02, 6, 5), 'skin', mat(0, 0.075, 0.115)))
+  // Toque: pita kepala, badan topi, dan gumpalan atas.
+  parts.push(partFor(head, geo.cyl(0.112, 0.12, 0.07, 12), 'chef_white', mat(0, 0.195, -0.005)))
+  parts.push(partFor(head, geo.cyl(0.098, 0.108, 0.15, 12), 'chef_white', mat(0, 0.3, -0.005)))
+  parts.push(partFor(head, geo.sphere(0.115, 12, 8), 'chef_white', mat(0, 0.4, -0.005, 0, 0, 0, 1, 0.72, 1)))
+
+  // Lengan jaket putih + tangan; lengan kanan memegang spatula.
+  for (const [shoulder, elbow, side] of [
+    [shoulderL, elbowL, -1],
+    [shoulderR, elbowR, 1],
+  ]) {
+    parts.push(partFor(shoulder, geo.cyl(0.062, 0.052, 0.3, 10), 'chef_white', mat(0, -0.15, 0)))
+    parts.push(partFor(elbow, geo.cyl(0.05, 0.042, 0.27, 10), 'skin', mat(0, -0.135, 0)))
+    parts.push(partFor(elbow, geo.sphere(0.052, 8, 6), 'skin', mat(0, -0.29, 0)))
+    parts.push(partFor(shoulder, geo.box(0.02, 0.07, 0.07), 'apron', mat(side * 0.055, -0.1, 0.02)))
+  }
+  // Spatula menempel di tangan kanan (node ElbowR), menjulur searah lengan bawah.
+  parts.push(partFor(elbowR, geo.box(0.028, 0.24, 0.014), 'steel', mat(0, -0.4, 0.015)))
+  parts.push(partFor(elbowR, geo.box(0.075, 0.11, 0.01), 'steel_dark', mat(0, -0.56, 0.02)))
+
+  // Klip 'Cooking' 3 detik berulang: aduk melingkar di lengan kanan,
+  // lengan kiri menahan gagang, badan condong, kepala menunduk ke wajan.
+  const times = [0, 0.75, 1.5, 2.25, 3]
+  const stir = (t) => Math.sin((t / 3) * Math.PI * 2)
+  const stirCos = (t) => Math.cos((t / 3) * Math.PI * 2)
+  const motion = {
+    Hips: (t) => [0, stir(t) * 0.02, stir(t) * 0.008],
+    Torso: (t) => [0.1 + stir(t) * 0.012, stirCos(t) * 0.03, stir(t) * 0.014],
+    Head: (t) => [0.34 + stir(t) * 0.02, stirCos(t) * 0.05, 0],
+    ShoulderL: () => [-0.52, 0, 0.18],
+    ShoulderR: (t) => [-0.82 + stir(t) * 0.14, stirCos(t) * 0.1, -0.08 + stirCos(t) * 0.08],
+    ElbowL: () => [-0.42, 0, 0],
+    ElbowR: (t) => [-0.45 + stir(t + 0.15) * 0.18, 0, stir(t) * 0.08],
+  }
+
+  const tracks = []
+  for (const [name, sample] of Object.entries(motion)) {
+    const animatedNode = nodes.get(name)
+    const quaternions = times.map((time) => {
+      const [rx, ry, rz] = sample(time)
+      return new THREE.Quaternion()
+        .setFromEuler(new THREE.Euler(rx, ry, rz))
+        .toArray()
+    })
+    tracks.push({ node: animatedNode, times, quaternions })
+  }
+
+  return { doc, buffer, parts, root, animations: [{ name: 'Cooking', tracks }] }
+}
+
 async function main() {
   await fs.mkdir(OUT, { recursive: true })
 
@@ -548,6 +670,11 @@ async function main() {
   const barista = await writeAnimatedModel({ name: 'barista', ...buildBarista() }, OUT)
   console.log(
     `${'barista'.padEnd(16)} ${String(barista.triangles).padStart(5)} tri  ${(barista.bytes / 1024).toFixed(1).padStart(7)} KB  clip: ${barista.animations.join(', ')}`,
+  )
+
+  const chef = await writeAnimatedModel({ name: 'chef', ...buildChef() }, OUT)
+  console.log(
+    `${'chef'.padEnd(16)} ${String(chef.triangles).padStart(5)} tri  ${(chef.bytes / 1024).toFixed(1).padStart(7)} KB  clip: ${chef.animations.join(', ')}`,
   )
 
   const manifest = {

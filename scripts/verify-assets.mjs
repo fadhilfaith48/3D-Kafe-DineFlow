@@ -92,6 +92,12 @@ async function verifyModels() {
         'barista: klip animasi Idle tidak ditemukan',
       )
     }
+    if (item.name === 'chef') {
+      check(
+        doc.getRoot().listAnimations().some((animation) => animation.getName() === 'Cooking'),
+        'chef: klip animasi Cooking tidak ditemukan',
+      )
+    }
   }
   check(bytes <= BUDGET.totalModelsBytes, `Total GLB ${bytes} B melebihi budget`)
   return { ...manifest.totals, verifiedBytes: bytes, verifiedTriangles: triangles }
