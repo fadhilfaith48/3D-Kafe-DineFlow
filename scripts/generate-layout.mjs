@@ -197,6 +197,18 @@ addObject({
   animation: 'cooking',
   zone: 'kitchen',
 })
+// Andi pelayan: posisi awal = titik ambil pesanan (WAITER_ROUTE[0] di
+// src/data/waiterRoute.ts); rute lengkapnya digerakkan runtime oleh
+// CharacterModel, bukan oleh layout statis.
+addObject({
+  id: 'waiter_andi',
+  type: 'character',
+  model: 'waiter.glb',
+  position: [-6.55, 0, -4.35],
+  rotation: [0, -1.5708, 0],
+  animation: 'walking',
+  zone: 'makan',
+})
 addObject({
   id: 'kitchen_island',
   type: 'appliance',

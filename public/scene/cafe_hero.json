@@ -1161,6 +1161,23 @@
       "animation": "cooking"
     },
     {
+      "id": "waiter_andi",
+      "type": "character",
+      "model": "waiter.glb",
+      "position": [
+        -6.55,
+        0,
+        -4.35
+      ],
+      "rotation": [
+        0,
+        -1.5708,
+        0
+      ],
+      "zone": "makan",
+      "animation": "walking"
+    },
+    {
       "id": "kitchen_island",
       "type": "appliance",
       "model": "kitchen_island.glb",
