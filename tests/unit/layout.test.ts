@@ -97,6 +97,22 @@ describe('layout kafe 20 × 12', () => {
     expect(barista).toMatchObject({ type: 'character', animation: 'idle' })
   })
 
+  it('dapur terbuka ditempati Chef Bima beranimasi cooking', () => {
+    const chef = CAFE_LAYOUT.objects.find((object) => object.id === 'chef_bima')
+    expect(chef).toMatchObject({
+      type: 'character',
+      model: 'chef.glb',
+      animation: 'cooking',
+      zone: 'kitchen',
+    })
+    expect(MODEL_CATALOG.models.chef).toBeDefined()
+    // Berdiri di belakang kitchen island dan sejajar area grill-nya.
+    const island = CAFE_LAYOUT.objects.find((object) => object.id === 'kitchen_island')
+    expect(island).toBeDefined()
+    expect(chef!.position[0]).toBeCloseTo(island!.position[0] - 0.3, 1)
+    expect(chef!.position[2]).toBeLessThan(island!.position[2])
+  })
+
   it('lampu memakai intensity 22 dan lightformer yang dapat di-toggle', () => {
     for (const lamp of lights) {
       expect(lamp.intensity).toBe(22)

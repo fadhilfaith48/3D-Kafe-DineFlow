@@ -19,14 +19,20 @@ import { Cafe } from '../scene/Cafe'
 import { WalkControls } from '../walk/WalkControls'
 import { AdaptiveQuality } from './AdaptiveQuality'
 
-/** Uap dari cangkir yang ada di layout. */
-const STEAM_POSITIONS = CAFE_LAYOUT.objects
-  .filter((object) => object.model === 'cup.glb')
-  .map((object) => [
-    object.position[0],
-    object.position[1] + 0.12,
-    object.position[2],
-  ] as [number, number, number])
+/** Uap dari cangkir yang ada di layout, ditambah uap wajan Chef Bima di dapur. */
+const STEAM_POSITIONS: [number, number, number][] = [
+  ...CAFE_LAYOUT.objects
+    .filter((object) => object.model === 'cup.glb')
+    .map((object) =>
+      [object.position[0], object.position[1] + 0.12, object.position[2]] as [
+        number,
+        number,
+        number,
+      ],
+    ),
+  // Wajan di atas grill kitchen_island (pusat -8.3 / -4.5, permukaan ±0.95).
+  [-8.3, 1.0, -4.5],
+]
 
 /**
  * Linimasa intro BERBASIS WAKTU NYATA (bukan frame):

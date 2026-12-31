@@ -111,18 +111,26 @@ function InstancedModel({
   )
 }
 
-/** Barista beranimasi Idle + reaksi sapaan (hover/klik) dan tatapan mengikuti kursor. */
-export function BaristaModel({
+/**
+ * Karakter manusia (barista/chef) dengan klip animasi dari GLB,
+ * reaksi sapaan (hover/klik), tatapan mengikuti kursor, dan —
+ * khusus chef — pose memasak prosedural: lengan kanan mengaduk
+ * melingkar, lengan kiri menahan gagang wajan, kepala menunduk.
+ */
+export function CharacterModel({
   object,
   textures,
 }: {
   object: SceneObject
   textures: CafeTextureSets
 }) {
-  const { scene, animations } = useGLTF('/models/barista.glb')
+  const { scene, animations } = useGLTF(`/models/${object.model}`)
+  const isChef = object.id === 'chef_bima' || object.model === 'chef.glb'
   const root = useRef<THREE.Group>(null)
   const head = useRef<THREE.Object3D | null>(null)
+  const shoulderL = useRef<THREE.Object3D | null>(null)
   const shoulderR = useRef<THREE.Object3D | null>(null)
+  const elbowL = useRef<THREE.Object3D | null>(null)
   const elbowR = useRef<THREE.Object3D | null>(null)
   const waveRemaining = useRef(0)
   const baseY = object.position[1]
@@ -144,20 +152,28 @@ export function BaristaModel({
 
   useLayoutEffect(() => {
     head.current = prepared.getObjectByName('Head') ?? null
+    shoulderL.current = prepared.getObjectByName('ShoulderL') ?? null
     shoulderR.current = prepared.getObjectByName('ShoulderR') ?? null
+    elbowL.current = prepared.getObjectByName('ElbowL') ?? null
     elbowR.current = prepared.getObjectByName('ElbowR') ?? null
   }, [prepared])
 
   const { actions } = useAnimations(animations, root)
 
   useEffect(() => {
-    const action = actions.Idle ?? actions.idle
+    // Nama klip di layout huruf kecil ('idle'/'cooking'); di GLB 'Idle'/'Cooking'.
+    const wanted = object.animation?.toLowerCase()
+    const action =
+      Object.entries(actions).find(([name]) => name.toLowerCase() === wanted)?.[1] ??
+      actions.Idle ??
+      actions.idle ??
+      Object.values(actions)[0]
     if (!action) return
     action.reset().fadeIn(0.4).play()
     return () => {
       action.fadeOut(0.3)
     }
-  }, [actions])
+  }, [actions, object.animation])
 
   const clearGreetTimer = () => {
     if (greetTimer.current !== null) {
@@ -175,15 +191,16 @@ export function BaristaModel({
   }
 
   // Melambai sekali saat intro selesai (sesuai PRD), lalu bisa dipicu klik.
+  // Chef tetap memasak — ia hanya melambai saat diklik.
   const didIntroWave = useRef(false)
   useEffect(() => {
-    if (phase !== 'idle' || didIntroWave.current || reducedMotion) return
+    if (phase !== 'idle' || didIntroWave.current || reducedMotion || isChef) return
     didIntroWave.current = true
     waveRemaining.current = 2.2
     setGreeting(true)
     clearGreetTimer()
     greetTimer.current = window.setTimeout(() => setGreeting(false), 2200)
-  }, [phase, reducedMotion])
+  }, [phase, reducedMotion, isChef])
 
   useEffect(
     () => () => {
@@ -202,35 +219,65 @@ export function BaristaModel({
     if (waveRemaining.current > 0) waveRemaining.current = Math.max(0, waveRemaining.current - delta)
 
     // Kepala mengikuti kursor (halus, dibatasi) — tidak aktif saat walk/reduced motion.
+    // Chef pada dasarnya menunduk ke wajan; kursor hanya menggeser sedikit.
     const headNode = head.current
     if (headNode) {
       const follow = !reducedMotion && mode !== 'walk'
+      const basePitch = isChef ? 0.3 : 0
       const targetYaw = follow ? THREE.MathUtils.clamp(state.pointer.x * 0.65, -0.6, 0.6) : 0
-      const targetPitch = follow ? THREE.MathUtils.clamp(-state.pointer.y * 0.28, -0.28, 0.28) : 0
+      const pointerPitch = follow
+        ? THREE.MathUtils.clamp(-state.pointer.y * 0.28, -0.28, 0.28) * (isChef ? 0.35 : 1)
+        : 0
+      const targetPitch = basePitch + pointerPitch
       look.current.x = THREE.MathUtils.lerp(look.current.x, targetPitch, 0.12)
       look.current.y = THREE.MathUtils.lerp(look.current.y, targetYaw, 0.12)
       headNode.rotation.x = look.current.x
       headNode.rotation.y = look.current.y
     }
 
-    // Lambaian tangan kanan (prosedural) + angguk kecil.
+    // Aduk melingkar chef (prosedural, halus per-frame). Reduced motion => pose diam.
+    const stirring = isChef && !waving && !reducedMotion
+    const stirRx = -0.82 + (stirring ? Math.sin(t * 2.6) * 0.13 : 0)
+    const stirRz = -0.08 + (stirring ? Math.cos(t * 2.6) * 0.09 : 0)
+    const stirElbowRx = -0.45 + (stirring ? Math.sin(t * 2.6 + 0.6) * 0.16 : 0)
+
+    // Lambaian tangan kanan (prosedural); saat tidak melambai chef kembali mengaduk.
     const shoulder = shoulderR.current
     const elbow = elbowR.current
     if (shoulder) {
-      const baseZ = -0.35
       shoulder.rotation.z = THREE.MathUtils.lerp(
         shoulder.rotation.z,
-        waving ? -2.35 + Math.sin(t * 11) * 0.22 : baseZ,
+        waving ? -2.35 + Math.sin(t * 11) * 0.22 : isChef ? stirRz : -0.35,
         0.14,
       )
-      shoulder.rotation.x = THREE.MathUtils.lerp(shoulder.rotation.x, waving ? -0.2 : 0, 0.14)
+      shoulder.rotation.x = THREE.MathUtils.lerp(
+        shoulder.rotation.x,
+        waving ? -0.2 : isChef ? stirRx : 0,
+        0.14,
+      )
     }
     if (elbow) {
       elbow.rotation.z = THREE.MathUtils.lerp(
         elbow.rotation.z,
-        waving ? -0.85 + Math.sin(t * 11 + 0.5) * 0.35 : -0.12,
+        waving ? -0.85 + Math.sin(t * 11 + 0.5) * 0.35 : isChef ? 0 : -0.12,
         0.14,
       )
+      if (isChef) {
+        elbow.rotation.x = THREE.MathUtils.lerp(
+          elbow.rotation.x,
+          waving ? -0.2 : stirElbowRx,
+          0.14,
+        )
+      }
+    }
+
+    // Lengan kiri chef menahan gagang wajan (pose pegang diam).
+    if (isChef && shoulderL.current) {
+      shoulderL.current.rotation.x = THREE.MathUtils.lerp(shoulderL.current.rotation.x, -0.52, 0.1)
+      shoulderL.current.rotation.z = THREE.MathUtils.lerp(shoulderL.current.rotation.z, 0.18, 0.1)
+      if (elbowL.current) {
+        elbowL.current.rotation.x = THREE.MathUtils.lerp(elbowL.current.rotation.x, -0.42, 0.1)
+      }
     }
 
     // Badan sedikit membungkuk saat menyapa.
@@ -266,7 +313,13 @@ export function BaristaModel({
       {(hovered || greeting) && !reducedMotion ? (
         <Html position={[0, 2.05, 0]} center distanceFactor={10} zIndexRange={[20, 0]}>
           <div className="pointer-events-none whitespace-nowrap rounded-full border border-accent-primary/40 bg-bg-surface/95 px-3 py-1 text-[11px] font-semibold text-text-primary shadow-dropdown">
-            {greeting ? 'Halo! Selamat datang 👋' : 'Klik untuk menyapa'}
+            {greeting
+              ? isChef
+                ? 'Halo! Lagi masak nasi goreng 🍳'
+                : 'Halo! Selamat datang 👋'
+              : isChef
+                ? 'Chef Bima — klik untuk menyapa'
+                : 'Klik untuk menyapa'}
           </div>
         </Html>
       ) : null}
@@ -305,7 +358,7 @@ export function LayoutModels({ objects, textures }: LayoutModelsProps) {
         <InstancedModel key={file} file={file} objects={list} textures={textures} />
       ))}
       {characters.map((object) => (
-        <BaristaModel key={object.id} object={object} textures={textures} />
+        <CharacterModel key={object.id} object={object} textures={textures} />
       ))}
     </>
   )
