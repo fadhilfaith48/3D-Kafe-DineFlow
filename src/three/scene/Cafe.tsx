@@ -15,6 +15,7 @@ import { useOrderStore } from '../../store/useOrderStore'
 import { useSceneStore } from '../../store/useSceneStore'
 import { useCafeTextures, type CafeTextureSets } from './cafeMaterials'
 import { LayoutModels } from './LayoutModel'
+import { SeatedCustomers } from './SeatedCustomers'
 
 /** Shell ruangan 20 × 12 dengan dinding cutaway selatan & timur. */
 function RoomShell({ textures }: { textures: CafeTextureSets }) {
@@ -319,6 +320,7 @@ export function Cafe() {
     <group>
       <RoomShell textures={textures} />
       <LayoutModels objects={objects} textures={textures} />
+      <SeatedCustomers />
       <PendantLights />
       <TableGlow />
     </group>

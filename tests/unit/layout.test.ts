@@ -227,6 +227,10 @@ describe('katalog model', () => {
     }
   })
 
+  it('model pelanggan duduk tersedia di katalog (dipakai runtime, bukan layout statis)', () => {
+    expect(MODEL_CATALOG.models.customer).toMatchObject({ file: 'customer.glb' })
+  })
+
   it('semua model ≤ 2.000 triangle', () => {
     for (const entry of Object.values(MODEL_CATALOG.models)) {
       expect(entry.triangles).toBeGreaterThan(0)
