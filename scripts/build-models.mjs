@@ -783,6 +783,103 @@ function buildWaiter() {
   }
 }
 
+/**
+ * Pelanggan duduk — kerangka sama, pose duduk di kursi:
+ * paha horizontal ke depan (-1,5 rad), lutut menekuk (+1,5 rad) sehingga
+ * betis turun ke lantai, lengan bawah bertumpu ke meja, garpu di tangan
+ * kanan. Root model diletakkan runtime di posisi kursi dengan penyesuaian
+ * tinggi dudukan. Warna baju/celana/rambut divariasi runtime per orang.
+ */
+function buildCustomer() {
+  const doc = new Document()
+  const buffer = doc.createBuffer()
+  const parts = []
+  const nodes = new Map()
+
+  const node = (name, parent = null, position = [0, 0, 0]) => {
+    const n = doc.createNode(name)
+    n.setTranslation(position)
+    if (parent) parent.addChild(n)
+    nodes.set(name, n)
+    return n
+  }
+
+  const root = node('Customer')
+  const hips = node('Hips', root, [0, 0.92, 0])
+  const torso = node('Torso', hips, [0, 0.12, 0])
+  const head = node('Head', torso, [0, 0.42, 0])
+  const shoulderL = node('ShoulderL', torso, [-0.235, 0.33, 0])
+  const shoulderR = node('ShoulderR', torso, [0.235, 0.33, 0])
+  const elbowL = node('ElbowL', shoulderL, [0, -0.3, 0])
+  const elbowR = node('ElbowR', shoulderR, [0, -0.3, 0])
+  const hipL = node('HipL', hips, [-0.11, 0, 0])
+  const hipR = node('HipR', hips, [0.11, 0, 0])
+  const kneeL = node('KneeL', hipL, [0, -0.4, 0])
+  const kneeR = node('KneeR', hipR, [0, -0.4, 0])
+
+  parts.push(partFor(hips, geo.box(0.3, 0.16, 0.22), 'pants', mat(0, 0, 0)))
+  for (const [hip, knee] of [
+    [hipL, kneeL],
+    [hipR, kneeR],
+  ]) {
+    parts.push(partFor(hip, geo.cyl(0.075, 0.065, 0.4, 10), 'pants', mat(0, -0.2, 0)))
+    parts.push(partFor(knee, geo.cyl(0.062, 0.05, 0.4, 10), 'pants', mat(0, -0.2, 0)))
+    parts.push(partFor(knee, geo.box(0.11, 0.09, 0.25), 'shoe', mat(0, -0.41, 0.05)))
+  }
+
+  // Torso kasual + lengan bertumpu; tangan kanan memegang garpu.
+  parts.push(partFor(torso, geo.box(0.36, 0.5, 0.22), 'shirt', mat(0, 0.25, 0)))
+  parts.push(partFor(torso, geo.cyl(0.055, 0.06, 0.1, 8), 'skin', mat(0, 0.53, 0)))
+  parts.push(partFor(head, geo.sphere(0.115, 12, 9), 'skin', mat(0, 0.1, 0)))
+  parts.push(partFor(head, geo.sphere(0.122, 12, 8), 'hair', mat(0, 0.145, -0.015, 0, 0, 0, 1, 0.72, 1)))
+  parts.push(partFor(head, geo.sphere(0.06, 9, 7), 'hair', mat(0, 0.13, -0.115)))
+  parts.push(partFor(head, geo.box(0.035, 0.025, 0.012), 'hair', mat(-0.042, 0.105, 0.108)))
+  parts.push(partFor(head, geo.box(0.035, 0.025, 0.012), 'hair', mat(0.042, 0.105, 0.108)))
+  parts.push(partFor(head, geo.box(0.05, 0.012, 0.012), 'art_terracotta', mat(0, 0.045, 0.11)))
+  parts.push(partFor(head, geo.sphere(0.02, 6, 5), 'skin', mat(0, 0.075, 0.115)))
+
+  for (const [shoulder, elbow] of [
+    [shoulderL, elbowL],
+    [shoulderR, elbowR],
+  ]) {
+    parts.push(partFor(shoulder, geo.cyl(0.062, 0.052, 0.3, 10), 'shirt', mat(0, -0.15, 0)))
+    parts.push(partFor(elbow, geo.cyl(0.05, 0.042, 0.27, 10), 'skin', mat(0, -0.135, 0)))
+    parts.push(partFor(elbow, geo.sphere(0.052, 8, 6), 'skin', mat(0, -0.29, 0)))
+  }
+  // Garpu di tangan kanan (menjulur searah lengan bawah).
+  parts.push(partFor(elbowR, geo.box(0.016, 0.17, 0.008), 'steel', mat(0, -0.38, 0.02)))
+
+  // Klip duduk 4 detik: napas & goyangan kecil; kepala menoleh halus.
+  const times = [0, 1, 2, 3, 4]
+  const ssin = (t) => Math.sin((t / 4) * Math.PI * 2)
+  const motion = {
+    Hips: (t) => [0, ssin(t) * 0.015, ssin(t) * 0.01],
+    Torso: (t) => [0.09 + ssin(t) * 0.015, ssin(t) * 0.025, 0],
+    Head: (t) => [0.14 + ssin(t + 0.3) * 0.02, ssin(t + 0.8) * 0.07, 0],
+    ShoulderL: () => [-0.5, 0, 0.12],
+    ElbowL: () => [-0.85, 0, 0],
+    ShoulderR: () => [-0.5, 0, -0.12],
+    ElbowR: () => [-0.85, 0, 0],
+    HipL: () => [-1.5, 0, -0.07],
+    HipR: () => [-1.5, 0, 0.07],
+    KneeL: () => [1.5, 0, 0],
+    KneeR: () => [1.5, 0, 0],
+  }
+  const tracks = []
+  for (const [name, sample] of Object.entries(motion)) {
+    const animatedNode = nodes.get(name)
+    const quaternions = times.map((time) => {
+      const [rx, ry, rz] = sample(time)
+      return new THREE.Quaternion()
+        .setFromEuler(new THREE.Euler(rx, ry, rz))
+        .toArray()
+    })
+    tracks.push({ node: animatedNode, times, quaternions })
+  }
+
+  return { doc, buffer, parts, root, animations: [{ name: 'Sitting', tracks }] }
+}
+
 async function main() {
   await fs.mkdir(OUT, { recursive: true })
 
@@ -832,6 +929,11 @@ async function main() {
   const waiter = await writeAnimatedModel({ name: 'waiter', ...buildWaiter() }, OUT)
   console.log(
     `${'waiter'.padEnd(16)} ${String(waiter.triangles).padStart(5)} tri  ${(waiter.bytes / 1024).toFixed(1).padStart(7)} KB  clip: ${waiter.animations.join(', ')}`,
+  )
+
+  const customer = await writeAnimatedModel({ name: 'customer', ...buildCustomer() }, OUT)
+  console.log(
+    `${'customer'.padEnd(16)} ${String(customer.triangles).padStart(5)} tri  ${(customer.bytes / 1024).toFixed(1).padStart(7)} KB  clip: ${customer.animations.join(', ')}`,
   )
 
   const manifest = {

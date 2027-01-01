@@ -106,6 +106,12 @@ async function verifyModels() {
         )
       }
     }
+    if (item.name === 'customer') {
+      check(
+        doc.getRoot().listAnimations().some((animation) => animation.getName() === 'Sitting'),
+        'customer: klip animasi Sitting tidak ditemukan',
+      )
+    }
   }
   check(bytes <= BUDGET.totalModelsBytes, `Total GLB ${bytes} B melebihi budget`)
   return { ...manifest.totals, verifiedBytes: bytes, verifiedTriangles: triangles }
