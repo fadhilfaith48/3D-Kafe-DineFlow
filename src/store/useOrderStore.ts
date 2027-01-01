@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { ActiveOrder } from '../lib/activeOrder'
 import { isOrderSessionExpired } from '../lib/orderSession'
 
 /**
@@ -33,6 +34,11 @@ interface OrderState {
   /** Panel pesanan dikecilkan jadi tombol kecil. */
   panelCollapsed: boolean
   /**
+   * Pesanan sesi ini (setelah checkout) — dipakai adegan 3D untuk
+   * menampilkan pelanggan yang duduk di meja ini saat sudah lunas.
+   */
+  activeOrder: ActiveOrder | null
+  /**
    * ID item menu yang baru saja dipilih dari daftar menu (#menu) untuk
    * disorot di panel pesanan. Sementara (tidak disimpan persisten) dan
    * dibersihkan panel setelah beberapa detik.
@@ -45,6 +51,12 @@ interface OrderState {
   setDineflowTable: (id: number | null, number: string | null) => void
   /** Kosongkan sesi QR jika sudah lewat masa berlaku. */
   expireSession: (now?: number) => void
+  /** Simpan pesanan yang baru dibuat (status awal dari checkout). */
+  setActiveOrder: (order: ActiveOrder | null) => void
+  /** Perbarui sebagian pesanan aktif dari hasil polling (no-op bila kosong). */
+  updateActiveOrder: (patch: Partial<ActiveOrder>) => void
+  /** Hapus pesanan aktif (pelanggan duduk ikut hilang). */
+  clearActiveOrder: () => void
   setNote: (note: string) => void
   setPanelCollapsed: (collapsed: boolean) => void
   setHighlightedItemId: (id: number | null) => void
@@ -71,6 +83,7 @@ export const useOrderStore = create<OrderState>()(
       cart: {},
       note: '',
       panelCollapsed: false,
+      activeOrder: null,
       highlightedItemId: null,
       setMode: (mode) => set({ mode }),
       setTableInfo: (tableId, token) =>
@@ -82,7 +95,13 @@ export const useOrderStore = create<OrderState>()(
           sessionAt: tableId ? Date.now() : null,
           // Pindah meja = keranjang lama tidak berlaku lagi.
           ...(state.tableId !== tableId
-            ? { cart: {}, note: '', panelCollapsed: false, highlightedItemId: null }
+            ? {
+                cart: {},
+                note: '',
+                panelCollapsed: false,
+                highlightedItemId: null,
+                activeOrder: null,
+              }
             : {}),
         })),
       setDineflowTable: (id, number) =>
@@ -102,6 +121,7 @@ export const useOrderStore = create<OrderState>()(
           note: '',
           panelCollapsed: false,
           highlightedItemId: null,
+          activeOrder: null,
         })
       },
       setNote: (note) => set({ note }),
@@ -128,6 +148,12 @@ export const useOrderStore = create<OrderState>()(
           return { cart: next }
         }),
       clearCart: () => set({ cart: {}, note: '' }),
+      setActiveOrder: (order) => set({ activeOrder: order }),
+      updateActiveOrder: (patch) =>
+        set((state) =>
+          state.activeOrder ? { activeOrder: { ...state.activeOrder, ...patch } } : state,
+        ),
+      clearActiveOrder: () => set({ activeOrder: null }),
     }),
     {
       name: 'kopi-senja:order',
@@ -141,6 +167,7 @@ export const useOrderStore = create<OrderState>()(
         cart: state.cart,
         note: state.note,
         panelCollapsed: state.panelCollapsed,
+        activeOrder: state.activeOrder,
       }),
     },
   ),

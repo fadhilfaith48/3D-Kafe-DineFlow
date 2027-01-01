@@ -13,6 +13,7 @@ const reset = () => {
     cart: {},
     note: '',
     highlightedItemId: null,
+    activeOrder: null,
   })
 }
 
@@ -31,6 +32,62 @@ describe('sesi QR di useOrderStore', () => {
     useOrderStore.getState().setTableInfo(null, 'g8cw3zrt')
     useOrderStore.getState().expireSession()
     expect(useOrderStore.getState().tableToken).toBe('g8cw3zrt')
+  })
+
+  it('pesanan aktif bisa disimpan, diperbarui, dan dibersihkan', () => {
+    const state = useOrderStore.getState()
+    state.setActiveOrder({
+      orderNumber: 'ORD-1',
+      tableId: 'table_03',
+      dineflowTableNumber: 'T3',
+      paymentStatus: 'pending',
+      kitchenStatus: 'baru',
+      orderStatus: 'menunggu',
+      updatedAt: 1000,
+    })
+    expect(useOrderStore.getState().activeOrder?.paymentStatus).toBe('pending')
+
+    useOrderStore.getState().updateActiveOrder({ paymentStatus: 'paid', kitchenStatus: 'dimasak' })
+    expect(useOrderStore.getState().activeOrder).toMatchObject({
+      orderNumber: 'ORD-1',
+      paymentStatus: 'paid',
+      kitchenStatus: 'dimasak',
+    })
+
+    useOrderStore.getState().clearActiveOrder()
+    expect(useOrderStore.getState().activeOrder).toBeNull()
+    // Update pada pesanan kosong tidak membuat pesanan baru.
+    useOrderStore.getState().updateActiveOrder({ paymentStatus: 'paid' })
+    expect(useOrderStore.getState().activeOrder).toBeNull()
+  })
+
+  it('pindah meja dan sesi kedaluwarsa ikut membersihkan pesanan aktif', () => {
+    const state = useOrderStore.getState()
+    state.setTableInfo('table_03', 'ry2adptr')
+    state.setActiveOrder({
+      orderNumber: 'ORD-2',
+      tableId: 'table_03',
+      dineflowTableNumber: 'T3',
+      paymentStatus: 'paid',
+      kitchenStatus: 'diantar',
+      orderStatus: 'diproses',
+      updatedAt: Date.now(),
+    })
+    state.setTableInfo('table_04', 'wgyuujhz')
+    expect(useOrderStore.getState().activeOrder).toBeNull()
+
+    state.setActiveOrder({
+      orderNumber: 'ORD-3',
+      tableId: 'table_04',
+      dineflowTableNumber: 'T4',
+      paymentStatus: 'paid',
+      kitchenStatus: 'diantar',
+      orderStatus: 'diproses',
+      updatedAt: Date.now(),
+    })
+    useOrderStore.setState({ sessionAt: Date.now() - ORDER_SESSION_MS - 1 })
+    useOrderStore.getState().expireSession()
+    expect(useOrderStore.getState().activeOrder).toBeNull()
   })
 
   it('mengosongkan sesi yang sudah kedaluwarsa', () => {

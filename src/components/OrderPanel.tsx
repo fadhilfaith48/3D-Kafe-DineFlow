@@ -2,6 +2,8 @@ import { Check, Minus, Plus, QrCode, ReceiptText, RefreshCw, Search, X } from 'l
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { cartKey, defaultVariant, filterMenuItems, formatRupiah, unitPrice } from '../data/menu'
+import { tableIdFromDineflowNumber } from '../data/sceneLayout'
+import { deriveActiveKitchenStage } from '../lib/activeOrder'
 import { cartTotals } from '../lib/cart'
 import {
   KITCHEN_STAGES,
@@ -63,6 +65,9 @@ export function OrderPanel() {
   const setCollapsed = useOrderStore((state) => state.setPanelCollapsed)
   const highlightedItemId = useOrderStore((state) => state.highlightedItemId)
   const setHighlightedItemId = useOrderStore((state) => state.setHighlightedItemId)
+  const setActiveOrder = useOrderStore((state) => state.setActiveOrder)
+  const updateActiveOrder = useOrderStore((state) => state.updateActiveOrder)
+  const clearActiveOrder = useOrderStore((state) => state.clearActiveOrder)
   const heroMode = useHeroStore((state) => state.mode)
   const infoOpen = useHeroStore((state) => state.infoOpen)
   const reducedMotion = useHeroStore((state) => state.reducedMotion)
@@ -119,6 +124,18 @@ export function OrderPanel() {
           setLastCheckedAt(new Date().toLocaleTimeString('id-ID', { hour12: false }))
           setChecking(false)
           applyStatus(status.status)
+          // Adegan 3D mengikuti: pelanggan duduk muncul saat lunas dan
+          // animasinya menyesuaikan tahap dapur; hilang bila terminal gagal.
+          if (status.status === 'expired' || status.status === 'failed') {
+            clearActiveOrder()
+          } else {
+            updateActiveOrder({
+              paymentStatus: status.status,
+              kitchenStatus: deriveActiveKitchenStage(status),
+              orderStatus: status.orderStatus,
+              updatedAt: Date.now(),
+            })
+          }
         })
         .catch(() => {
           if (checkout === 'qr' && reference) {
@@ -139,7 +156,7 @@ export function OrderPanel() {
       active = false
       window.clearInterval(timer)
     }
-  }, [checkout, result, hiddenByCamera, statusTick])
+  }, [checkout, result, hiddenByCamera, statusTick, clearActiveOrder, updateActiveOrder])
 
   // Item yang dipilih dari daftar menu (#menu) disorot di sini: gulir daftar
   // panel ke itemnya, lalu sorotan dibersihkan setelah beberapa detik. Item
@@ -235,6 +252,21 @@ export function OrderPanel() {
       setOrderStatus(null)
       setLastCheckedAt(null)
       clearCart()
+      // Daftarkan pesanan aktif untuk adegan 3D (pelanggan duduk saat lunas).
+      // Mode demo dianggap lunas simulasi dan makanannya langsung diantar.
+      const activeTableId =
+        tableId ?? tableIdFromDineflowNumber(dineflowTableNumber) ?? ''
+      if (activeTableId) {
+        setActiveOrder({
+          orderNumber: order.orderNumber,
+          tableId: activeTableId,
+          dineflowTableNumber,
+          paymentStatus: order.mode === 'demo' ? 'paid' : 'pending',
+          kitchenStatus: order.mode === 'demo' ? 'diantar' : 'baru',
+          orderStatus: order.status,
+          updatedAt: Date.now(),
+        })
+      }
       setCheckout(order.mode === 'demo' ? 'done' : 'qr')
     } catch (cause) {
       setCheckout('error')
@@ -246,18 +278,21 @@ export function OrderPanel() {
     }
   }
 
-  const reset = () => {
+  // Reset panel untuk pesan lagi. Menutup panel (close) mempertahankan
+  // pesanan aktif — pelanggan di 3D tetap duduk sampai pesanan berakhir.
+  const reset = (keepActiveOrder = false) => {
     setCheckout('idle')
     setResult(null)
     setOrderStatus(null)
     setError('')
     setMenuQuery('')
+    if (!keepActiveOrder) clearActiveOrder()
   }
 
   const close = () => {
     setMode('visitor')
     setCollapsed(false)
-    reset()
+    reset(true)
   }
 
   if (collapsed) {
@@ -338,7 +373,7 @@ export function OrderPanel() {
           </p>
           <button
             type="button"
-            onClick={reset}
+            onClick={() => reset()}
             className="mt-5 w-full rounded-lg bg-accent-primary px-5 py-2.5 text-sm font-semibold text-text-on-accent transition hover:bg-accent-primary-hover focus-visible:outline-offset-2"
           >
             Pesan lagi
@@ -520,7 +555,7 @@ export function OrderPanel() {
           )}
           <button
             type="button"
-            onClick={checkout === 'paid' ? close : reset}
+            onClick={checkout === 'paid' ? close : () => reset()}
             className="mt-5 w-full rounded-lg bg-accent-primary px-5 py-2.5 text-sm font-semibold text-text-on-accent transition hover:bg-accent-primary-hover focus-visible:outline-offset-2"
           >
             {checkout === 'paid' ? 'Tutup' : 'Pesan lagi'}
